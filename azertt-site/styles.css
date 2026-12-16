@@ -1286,8 +1286,8 @@ body[data-view="home"] .stage {
 
 .wmp-window {
   position: fixed;
-  top: 50%;
-  left: 50%;
+  top: 0;
+  left: 0;
   pointer-events: auto;
   width: min(640px, 94vw);
   background: #c0c0c0;
@@ -1304,6 +1304,8 @@ body[data-view="home"] .stage {
     inset -1px -1px 0 #808080,
     0 24px 64px rgba(0, 0, 0, 0.78);
   user-select: none;
+  contain: layout style;
+  will-change: transform;
   animation: wmpFadeIn 0.18s ease-out;
 }
 
@@ -1645,12 +1647,12 @@ body[data-view="home"] .stage {
   pointer-events: none;
   z-index: 99;
   opacity: 0;
-  transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
   filter:
     drop-shadow(0 0 6px rgba(255, 255, 255, 0.85))
-    drop-shadow(0 0 14px rgba(166, 232, 247, 0.65));
+    drop-shadow(0 0 12px rgba(166, 232, 247, 0.6));
   transition: opacity 0.2s ease, color 0.2s ease;
-  will-change: transform, left, top;
+  will-change: transform;
 }
 
 .cursor-star svg {

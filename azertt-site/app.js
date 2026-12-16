@@ -525,13 +525,18 @@
     }
 
     function drawMiniStar(x, y, r, rot, alpha, tint) {
+      // Soft halo without expensive canvas shadowBlur
+      ctx.globalAlpha = alpha * 0.28;
+      ctx.fillStyle = '#9be8ff';
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(rot);
       ctx.globalAlpha = alpha;
       ctx.fillStyle = tint;
-      ctx.shadowColor = 'rgba(166, 232, 247, 0.8)';
-      ctx.shadowBlur = 8;
       ctx.beginPath();
       const inner = r * 0.24;
       for (let i = 0; i < 8; i++) {
@@ -548,7 +553,7 @@
     }
 
     function spawnParticles(x, y, count, burst = false) {
-      if (!ctx) return;
+      if (!ctx || window.__azDraggingWindow) return;
       for (let i = 0; i < count; i++) {
         const angle = Math.random() * Math.PI * 2;
         const speed = burst ? 0.9 + Math.random() * 2.1 : 0.2 + Math.random() * 0.75;
@@ -561,13 +566,13 @@
           rot: Math.random() * Math.PI,
           vRot: (Math.random() - 0.5) * 0.1,
           life: 1,
-          decay: burst ? 0.024 + Math.random() * 0.018 : 0.022 + Math.random() * 0.02,
+          decay: burst ? 0.028 + Math.random() * 0.018 : 0.026 + Math.random() * 0.02,
           isStar: Math.random() < (burst ? 0.8 : 0.55),
           tint: Math.random() < 0.38 ? '#b8f0ff' : '#ffffff',
         });
       }
-      if (particles.length > 90) {
-        particles.splice(0, particles.length - 90);
+      if (particles.length > 48) {
+        particles.splice(0, particles.length - 48);
       }
       if (!rafId) {
         rafId = requestAnimationFrame(tickParticles);
@@ -599,17 +604,21 @@
         if (p.isStar) {
           drawMiniStar(p.x, p.y, p.size * (0.55 + p.life * 0.45), p.rot, alpha, p.tint);
         } else {
-          ctx.save();
+          ctx.globalAlpha = alpha * 0.25;
+          ctx.fillStyle = '#9be8ff';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.85 * p.life, 0, Math.PI * 2);
+          ctx.fill();
+
           ctx.globalAlpha = alpha;
           ctx.fillStyle = p.tint;
-          ctx.shadowColor = 'rgba(166, 232, 247, 0.75)';
-          ctx.shadowBlur = 6;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size * 0.42 * p.life, 0, Math.PI * 2);
           ctx.fill();
-          ctx.restore();
         }
       }
+
+      ctx.globalAlpha = 1;
 
       if (particles.length > 0) {
         rafId = requestAnimationFrame(tickParticles);
@@ -618,28 +627,40 @@
       }
     }
 
-    window.addEventListener('pointermove', (e) => {
+    let cursorRaf = 0;
+    let cursorX = -100;
+    let cursorY = -100;
+
+    function flushCursor() {
+      cursorRaf = 0;
       if (star) {
-        star.style.left = `${e.clientX}px`;
-        star.style.top = `${e.clientY}px`;
+        star.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0) translate(-50%, -50%)`;
         star.classList.add('is-visible');
       }
+    }
 
-      if (ctx) {
+    window.addEventListener('pointermove', (e) => {
+      cursorX = e.clientX;
+      cursorY = e.clientY;
+      if (!cursorRaf) {
+        cursorRaf = requestAnimationFrame(flushCursor);
+      }
+
+      if (ctx && !window.__azDraggingWindow) {
         const dist = Math.hypot(e.clientX - lastSpawnX, e.clientY - lastSpawnY);
-        if (dist >= 10) {
+        if (dist >= 12) {
           lastSpawnX = e.clientX;
           lastSpawnY = e.clientY;
-          spawnParticles(e.clientX, e.clientY, dist > 32 ? 2 : 1, false);
+          spawnParticles(e.clientX, e.clientY, dist > 36 ? 2 : 1, false);
         }
       }
 
-      if (!reduced && emblem && currentView === 'home') {
+      if (!reduced && emblem && currentView === 'home' && !window.__azDraggingWindow && window.scrollY < 160) {
         const nx = (e.clientX / window.innerWidth - 0.5) * 2;
         const ny = (e.clientY / window.innerHeight - 0.5) * 2;
         emblem.style.transform = `perspective(900px) rotateY(${nx * 4.5}deg) rotateX(${-ny * 4.5}deg)`;
       }
-    });
+    }, { passive: true });
 
     window.addEventListener('pointerdown', (e) => {
       if (star) star.classList.add('is-down');
@@ -988,22 +1009,22 @@
     let winLeft = 0;
     let winTop = 0;
 
-    function applyWindowPosition(x, y) {
-      const rect = win.getBoundingClientRect();
-      const maxX = Math.max(12, window.innerWidth - Math.min(rect.width, 140));
-      const minX = -Math.max(0, rect.width - 140);
+    function applyWindowPosition(x, y, knownWidth) {
+      const w = knownWidth || win.offsetWidth || 640;
+      const maxX = Math.max(12, window.innerWidth - Math.min(w, 140));
+      const minX = -Math.max(0, w - 140);
       const maxY = Math.max(12, window.innerHeight - 40);
       winLeft = Math.min(maxX, Math.max(minX, x));
       winTop = Math.min(maxY, Math.max(8, y));
-      win.style.left = `${Math.round(winLeft)}px`;
-      win.style.top = `${Math.round(winTop)}px`;
+      win.style.transform = `translate3d(${Math.round(winLeft)}px, ${Math.round(winTop)}px, 0)`;
     }
 
     function centerWindow() {
-      const rect = win.getBoundingClientRect();
-      const x = (window.innerWidth - rect.width) / 2;
-      const y = (window.innerHeight - rect.height) / 2;
-      applyWindowPosition(x, y);
+      const w = win.offsetWidth || 640;
+      const h = win.offsetHeight || 480;
+      const x = (window.innerWidth - w) / 2;
+      const y = (window.innerHeight - h) / 2;
+      applyWindowPosition(x, y, w);
     }
 
     function fmtWmpTime(sec) {
@@ -1039,7 +1060,13 @@
 
     function togglePlay() {
       if (video.paused || video.ended) {
-        if (musicApi) musicApi.pauseForVideo();
+        // Pause any hovered project preview clips so only the player decodes video
+      document.querySelectorAll('.project-card__preview').forEach((pv) => {
+        pv.pause();
+        if (pv.parentElement) pv.parentElement.classList.remove('is-previewing');
+      });
+
+      if (musicApi) musicApi.pauseForVideo();
         video.play().catch(() => {});
       } else {
         video.pause();
@@ -1085,6 +1112,12 @@
       } else if (!hasDragged) {
         requestAnimationFrame(centerWindow);
       }
+
+      // Pause any hovered project preview clips so only the player decodes video
+      document.querySelectorAll('.project-card__preview').forEach((pv) => {
+        pv.pause();
+        if (pv.parentElement) pv.parentElement.classList.remove('is-previewing');
+      });
 
       if (musicApi) musicApi.pauseForVideo();
       video.play().catch(() => {
@@ -1213,21 +1246,31 @@
       });
     }
 
-    // Draggable classic titlebar
+    // Draggable classic titlebar (GPU transform + rAF batched, zero layout reflows)
     if (titlebar) {
       let dragging = false;
+      let dragRaf = 0;
       let startMouseX = 0;
       let startMouseY = 0;
       let startLeft = 0;
       let startTop = 0;
+      let cachedWidth = 640;
+      let pendingX = 0;
+      let pendingY = 0;
+
+      function flushDrag() {
+        dragRaf = 0;
+        applyWindowPosition(pendingX, pendingY, cachedWidth);
+      }
 
       titlebar.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
         e.preventDefault();
         dragging = true;
-        const rect = win.getBoundingClientRect();
-        startLeft = rect.left;
-        startTop = rect.top;
+        window.__azDraggingWindow = true;
+        cachedWidth = win.offsetWidth || 640;
+        startLeft = winLeft;
+        startTop = winTop;
         startMouseX = e.clientX;
         startMouseY = e.clientY;
         titlebar.setPointerCapture(e.pointerId);
@@ -1236,15 +1279,22 @@
       titlebar.addEventListener('pointermove', (e) => {
         if (!dragging) return;
         hasDragged = true;
-        applyWindowPosition(
-          startLeft + (e.clientX - startMouseX),
-          startTop + (e.clientY - startMouseY)
-        );
+        pendingX = startLeft + (e.clientX - startMouseX);
+        pendingY = startTop + (e.clientY - startMouseY);
+        if (!dragRaf) {
+          dragRaf = requestAnimationFrame(flushDrag);
+        }
       });
 
       const stopDrag = (e) => {
         if (!dragging) return;
         dragging = false;
+        window.__azDraggingWindow = false;
+        if (dragRaf) {
+          cancelAnimationFrame(dragRaf);
+          dragRaf = 0;
+          applyWindowPosition(pendingX, pendingY, cachedWidth);
+        }
         if (titlebar.hasPointerCapture(e.pointerId)) {
           titlebar.releasePointerCapture(e.pointerId);
         }
