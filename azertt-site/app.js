@@ -217,7 +217,7 @@
     const customStatus = activities.find((a) => a.type === 4);
     const activeApp = activities.find((a) => a.type !== 4 && a.name !== 'Spotify');
 
-    let activityText = dc.fallbackBio || 'edits & visuals';
+    let activityText = '';
     let artUrl = '';
 
     if (data.listening_to_spotify && data.spotify) {
@@ -231,14 +231,6 @@
     } else if (customStatus && (customStatus.state || customStatus.emoji)) {
       const emoji = customStatus.emoji && !customStatus.emoji.id ? `${customStatus.emoji.name} ` : '';
       activityText = `${emoji}${customStatus.state || ''}`.trim();
-    } else if (status === 'online') {
-      activityText = 'currently active on discord';
-    } else if (status === 'idle') {
-      activityText = 'currently idle';
-    } else if (status === 'dnd') {
-      activityText = 'editing — do not disturb';
-    } else {
-      activityText = dc.fallbackBio || 'currently offline';
     }
 
     return {
@@ -284,8 +276,14 @@
       if (handle) handle.textContent = vm.handle;
       if (pill) pill.textContent = vm.statusLabel;
       if (activity) {
-        activity.textContent = vm.activityText;
-        activity.title = vm.activityText;
+        if (vm.activityText) {
+          activity.textContent = vm.activityText;
+          activity.title = vm.activityText;
+          activity.hidden = false;
+        } else {
+          activity.textContent = '';
+          activity.hidden = true;
+        }
       }
       if (art) {
         if (vm.artUrl) {
@@ -312,7 +310,7 @@
       decorationUrl: '',
       displayName: dc.fallbackDisplayName || 'azertt',
       handle: `@${dc.fallbackUsername || 'itsazertt'}`,
-      activityText: dc.fallbackBio || 'edits & visuals',
+      activityText: '',
       artUrl: '',
     });
 
@@ -515,6 +513,276 @@
   }
 
   /* =========================================================
+     7. Bottom-Left Playlist / Now Playing Player
+     ========================================================= */
+  function initMusicPlayer() {
+    const musicCfg = cfg.music || {};
+    const dock = document.getElementById('music-dock');
+    const rawTracks = Array.isArray(musicCfg.tracks) ? musicCfg.tracks.slice() : [];
+    if (!dock || rawTracks.length === 0) {
+      if (dock) dock.hidden = true;
+      return;
+    }
+
+    const titleEl = document.getElementById('music-title');
+    const artistEl = document.getElementById('music-artist');
+    const eyebrowEl = document.getElementById('music-eyebrow');
+    const timeEl = document.getElementById('music-time');
+    const prevBtn = document.getElementById('music-prev');
+    const toggleBtn = document.getElementById('music-toggle');
+    const nextBtn = document.getElementById('music-next');
+    const muteBtn = document.getElementById('music-mute');
+    const volumeSlider = document.getElementById('music-volume');
+    const progressWrap = document.getElementById('music-progress');
+    const progressFill = document.getElementById('music-progress-fill');
+
+    // Fisher-Yates shuffle so every visit starts fresh
+    if (musicCfg.shuffleOnLoad !== false && rawTracks.length > 1) {
+      for (let i = rawTracks.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [rawTracks[i], rawTracks[j]] = [rawTracks[j], rawTracks[i]];
+      }
+    }
+
+    const audio = new Audio();
+    audio.preload = 'auto';
+    const enterScreen = document.getElementById('enter-screen');
+
+    const initialVol = typeof musicCfg.defaultVolume === 'number'
+      ? Math.min(1, Math.max(0, musicCfg.defaultVolume))
+      : 0.35;
+    audio.volume = initialVol;
+    if (volumeSlider) volumeSlider.value = String(initialVol);
+
+    let trackIndex = 0;
+    let lastNonZeroVol = initialVol || 0.35;
+    let userPaused = false;
+    let waitingForGesture = false;
+
+    function showEnterScreen() {
+      if (!enterScreen || enterScreen.dataset.dismissed === 'true') return;
+      enterScreen.hidden = false;
+    }
+
+    function hideEnterScreen() {
+      if (!enterScreen || enterScreen.hidden) return;
+      enterScreen.dataset.dismissed = 'true';
+      enterScreen.classList.add('is-leaving');
+      setTimeout(() => {
+        enterScreen.hidden = true;
+      }, 420);
+    }
+
+    if (enterScreen) {
+      const handleEnter = () => {
+        userPaused = false;
+        waitingForGesture = false;
+        hideEnterScreen();
+        attemptPlay();
+      };
+      enterScreen.addEventListener('click', handleEnter);
+      enterScreen.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleEnter();
+        }
+      });
+    }
+
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function syncPlayState() {
+      const playing = !audio.paused && !audio.ended;
+      dock.dataset.playing = String(playing);
+      if (eyebrowEl) {
+        if (playing) {
+          eyebrowEl.textContent = 'now playing';
+        } else if (waitingForGesture) {
+          eyebrowEl.textContent = 'click to play';
+        } else {
+          eyebrowEl.textContent = 'paused';
+        }
+      }
+    }
+
+    function syncMuteState() {
+      const isMuted = audio.muted || audio.volume === 0;
+      dock.dataset.muted = String(isMuted);
+    }
+
+    function loadTrack(idx, autoPlay = false) {
+      trackIndex = (idx + rawTracks.length) % rawTracks.length;
+      const track = rawTracks[trackIndex];
+      audio.src = track.src;
+
+      if (titleEl) {
+        titleEl.textContent = track.title;
+        titleEl.title = track.title;
+      }
+      if (artistEl) {
+        artistEl.textContent = track.artist;
+        artistEl.title = track.artist;
+      }
+      if (timeEl) timeEl.textContent = '0:00';
+      if (progressFill) progressFill.style.width = '0%';
+      if (progressWrap) progressWrap.setAttribute('aria-valuenow', '0');
+
+      if (autoPlay) {
+        attemptPlay();
+      } else {
+        syncPlayState();
+      }
+    }
+
+    function attemptPlay() {
+      const p = audio.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          waitingForGesture = false;
+          userPaused = false;
+          hideEnterScreen();
+          syncPlayState();
+        }).catch(() => {
+          waitingForGesture = true;
+          showEnterScreen();
+          syncPlayState();
+        });
+      }
+    }
+
+    function unlockOnFirstGesture(e) {
+      if (!waitingForGesture || userPaused) return;
+      if (e.target && e.target.closest && e.target.closest('#music-dock')) return;
+      hideEnterScreen();
+      attemptPlay();
+    }
+
+    document.addEventListener('pointerdown', unlockOnFirstGesture, { passive: true });
+    document.addEventListener('keydown', unlockOnFirstGesture);
+
+    audio.addEventListener('play', () => {
+      waitingForGesture = false;
+      syncPlayState();
+    });
+
+    audio.addEventListener('pause', () => {
+      syncPlayState();
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      const dur = audio.duration;
+      const cur = audio.currentTime;
+      if (timeEl) {
+        timeEl.textContent = Number.isFinite(dur) ? `${formatTime(cur)} / ${formatTime(dur)}` : formatTime(cur);
+      }
+      if (Number.isFinite(dur) && dur > 0) {
+        const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
+        if (progressFill) progressFill.style.width = `${pct}%`;
+        if (progressWrap) progressWrap.setAttribute('aria-valuenow', String(Math.round(pct)));
+      }
+    });
+
+    audio.addEventListener('loadedmetadata', () => {
+      if (timeEl && Number.isFinite(audio.duration)) {
+        timeEl.textContent = `0:00 / ${formatTime(audio.duration)}`;
+      }
+    });
+
+    audio.addEventListener('ended', () => {
+      loadTrack(trackIndex + 1, true);
+    });
+
+    audio.addEventListener('error', () => {
+      // Skip broken track cleanly without looping forever
+      if (rawTracks.length > 1 && !audio.paused) {
+        loadTrack(trackIndex + 1, true);
+      }
+    });
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        if (audio.paused) {
+          userPaused = false;
+          attemptPlay();
+        } else {
+          userPaused = true;
+          waitingForGesture = false;
+          audio.pause();
+        }
+      });
+    }
+
+    if (prevBtn) {
+      prevBtn.addEventListener('click', () => {
+        if (audio.currentTime > 3) {
+          audio.currentTime = 0;
+        } else {
+          userPaused = false;
+          loadTrack(trackIndex - 1, true);
+        }
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        userPaused = false;
+        loadTrack(trackIndex + 1, true);
+      });
+    }
+
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        if (audio.muted || audio.volume === 0) {
+          audio.muted = false;
+          audio.volume = lastNonZeroVol || 0.35;
+          if (volumeSlider) volumeSlider.value = String(audio.volume);
+        } else {
+          lastNonZeroVol = audio.volume;
+          audio.muted = true;
+        }
+        syncMuteState();
+      });
+    }
+
+    if (volumeSlider) {
+      volumeSlider.addEventListener('input', () => {
+        const val = parseFloat(volumeSlider.value);
+        if (!Number.isFinite(val)) return;
+        audio.volume = val;
+        audio.muted = val === 0;
+        if (val > 0) lastNonZeroVol = val;
+        syncMuteState();
+      });
+    }
+
+    if (progressWrap) {
+      progressWrap.addEventListener('click', (e) => {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        const rect = progressWrap.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        audio.currentTime = ratio * audio.duration;
+      });
+
+      progressWrap.addEventListener('keydown', (e) => {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+        if (e.key === 'ArrowRight') {
+          audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
+        } else if (e.key === 'ArrowLeft') {
+          audio.currentTime = Math.max(0, audio.currentTime - 5);
+        }
+      });
+    }
+
+    syncMuteState();
+    loadTrack(0, true);
+  }
+
+  /* =========================================================
      Boot
      ========================================================= */
   initBackground();
@@ -523,4 +791,5 @@
   initDiscordPresence();
   initContactForm();
   initPointerFX();
+  initMusicPlayer();
 })();

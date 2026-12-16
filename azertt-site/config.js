@@ -75,4 +75,22 @@ window.AZERTT_CONFIG = {
     cloudflareEndpoint: '/api/contact',
     fallbackEmail: '',
   },
+
+  // Website Playlist (bottom-left Now Playing player)
+  music: {
+    defaultVolume: 0.35,
+    shuffleOnLoad: true,
+    tracks: [
+      { title: 'Heart to Heart', artist: 'My Last Words', src: './assets/music/heart-to-heart.mp3' },
+      { title: 'Intro To Obsession', artist: 'GunsLikeGirls', src: './assets/music/intro-to-obsession.mp3' },
+      { title: 'Love Gift', artist: 'Downtown Singapore', src: './assets/music/love-gift.mp3' },
+      { title: 'Love On The Catwalk', artist: 'Her Words Kill', src: './assets/music/love-on-the-catwalk.mp3' },
+      { title: 'Perfect', artist: 'Dance Gavin Dance', src: './assets/music/perfect.mp3' },
+      { title: 'Pueblo Cicada', artist: 'Lower Definition', src: './assets/music/pueblo-cicada.mp3' },
+      { title: 'Recognize The Fall', artist: 'Ghost Runner On Third', src: './assets/music/recognize-the-fall.mp3' },
+      { title: 'Short Ride', artist: 'Sans Seraph', src: './assets/music/short-ride.mp3' },
+      { title: 'Shotgun Falls', artist: 'Novemberkills', src: './assets/music/shotgun-falls.mp3' },
+      { title: 'Theatre of Robots', artist: 'Lovehatehero', src: './assets/music/theatre-of-robots.mp3' },
+    ],
+  },
 };

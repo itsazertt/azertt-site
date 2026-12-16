@@ -28,8 +28,12 @@
     <div class="bg-scanlines"></div>
   </div>
 
-  <!-- Top Navigation (3 borderless centered tabs with stars) -->
+  <!-- Top Navigation (3 borderless centered tabs with stars + top-left logo on sub-tabs) -->
   <header class="top-nav-wrap">
+    <button type="button" class="top-logo" data-action="home" aria-label="Back to home" title="Home">
+      <img src="./assets/az-logo.png" alt="azertt" draggable="false" />
+    </button>
+
     <nav class="top-nav" aria-label="Primary navigation">
       <button type="button" class="nav-tab" data-tab="socials" aria-controls="panel-socials" aria-expanded="false">
         <span class="nav-tab__label">socials</span>
@@ -58,26 +62,9 @@
 
   <!-- Main Stage -->
   <main class="stage">
-    <!-- HOME VIEW: Centered [az] logo + subtle sigil + minimal Discord presence -->
+    <!-- HOME VIEW: Centered [az] logo + minimal Discord presence -->
     <section id="panel-home" class="view view--home is-active" aria-label="Home">
       <div class="hero-emblem" id="hero-emblem">
-        <!-- Minimal cybersigilism hairline cross behind logo -->
-        <svg class="hero-sigil" viewBox="0 0 640 300" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="heroChrome" x1="0" y1="0" x2="640" y2="300" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
-              <stop offset="50%" stop-color="#e3f3fa" stop-opacity="0.65" />
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-            </linearGradient>
-          </defs>
-          <polygon points="320,16 322,150 320,284 318,150" fill="url(#heroChrome)" opacity="0.28" />
-          <polygon points="24,150 320,148 616,150 320,152" fill="url(#heroChrome)" opacity="0.24" />
-          <polygon points="180,68 320,149 318,151" fill="url(#heroChrome)" opacity="0.2" />
-          <polygon points="460,68 320,149 322,151" fill="url(#heroChrome)" opacity="0.2" />
-          <polygon points="180,232 320,151 318,149" fill="url(#heroChrome)" opacity="0.18" />
-          <polygon points="460,232 320,151 322,149" fill="url(#heroChrome)" opacity="0.18" />
-        </svg>
-
         <!-- Transparent [az] Logo -->
         <button type="button" class="logo-btn" data-action="home" aria-label="azertt logo">
           <img src="./assets/az-logo.png" alt="azertt [az] logo" class="hero-logo" draggable="false" />
@@ -96,9 +83,8 @@
           <div class="discord-card__row">
             <span class="discord-card__name">azertt</span>
             <span class="discord-card__handle">@azertt</span>
-            <span class="discord-card__status-pill">offline</span>
           </div>
-          <p class="discord-card__activity">edits &amp; visuals</p>
+          <p class="discord-card__activity" hidden></p>
         </div>
 
         <div class="discord-card__extra">
@@ -126,9 +112,8 @@
             <div class="discord-card__row">
               <span class="discord-card__name">azertt</span>
               <span class="discord-card__handle">@azertt</span>
-              <span class="discord-card__status-pill">offline</span>
             </div>
-            <p class="discord-card__activity">edits &amp; visuals</p>
+            <p class="discord-card__activity" hidden></p>
           </div>
           <div class="discord-card__extra">
             <img class="discord-card__art" src="" alt="" hidden />
@@ -136,10 +121,6 @@
         </div>
 
         <ul class="social-list" id="social-list"></ul>
-
-        <button type="button" class="back-home" data-action="home" aria-label="Back to home">
-          <img src="./assets/az-logo.png" alt="azertt" />
-        </button>
       </div>
     </section>
 
@@ -185,10 +166,6 @@
             </button>
           </div>
         </form>
-
-        <button type="button" class="back-home" data-action="home" aria-label="Back to home">
-          <img src="./assets/az-logo.png" alt="azertt" />
-        </button>
       </div>
     </section>
 
@@ -210,13 +187,74 @@
           </svg>
           <p class="coming-soon__text">coming soon</p>
         </div>
-
-        <button type="button" class="back-home" data-action="home" aria-label="Back to home">
-          <img src="./assets/az-logo.png" alt="azertt" />
-        </button>
       </div>
     </section>
   </main>
+
+  <!-- Bottom-Left Minimal Now Playing Music Dock -->
+  <aside class="music-dock" id="music-dock" data-playing="false" aria-label="Music player">
+    <div class="music-dock__eq" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+
+    <div class="music-dock__meta">
+      <div class="music-dock__label-row">
+        <span class="music-dock__eyebrow" id="music-eyebrow">now playing</span>
+        <span class="music-dock__time" id="music-time">0:00</span>
+      </div>
+      <p class="music-dock__title" id="music-title">loading...</p>
+      <p class="music-dock__artist" id="music-artist">azertt playlist</p>
+    </div>
+
+    <div class="music-dock__controls">
+      <button type="button" class="music-btn" id="music-prev" aria-label="Previous track" title="Previous">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
+        </svg>
+      </button>
+
+      <button type="button" class="music-btn music-btn--play" id="music-toggle" aria-label="Play or pause" title="Play / Pause">
+        <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M8 5v14l11-7z" />
+        </svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+        </svg>
+      </button>
+
+      <button type="button" class="music-btn" id="music-next" aria-label="Next track" title="Next">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+        </svg>
+      </button>
+
+      <div class="music-volume">
+        <button type="button" class="music-btn" id="music-mute" aria-label="Mute or unmute" title="Mute / Unmute">
+          <svg class="icon-vol-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+          </svg>
+          <svg class="icon-vol-off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3 3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4 9.91 6.09 12 8.18V4z" />
+          </svg>
+        </button>
+        <input type="range" class="music-volume__slider" id="music-volume" min="0" max="1" step="0.01" value="0.35" aria-label="Volume" />
+      </div>
+    </div>
+
+    <div class="music-dock__progress" id="music-progress" role="slider" aria-label="Track progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+      <div class="music-dock__progress-fill" id="music-progress-fill"></div>
+    </div>
+  </aside>
+
+  <!-- Minimal Click-to-Enter Veil (only shown if browser blocks autoplay) -->
+  <div class="enter-screen" id="enter-screen" role="button" tabindex="0" aria-label="Click anywhere to enter and play music" hidden>
+    <div class="enter-screen__inner">
+      <img src="./assets/az-logo.png" alt="azertt" class="enter-screen__logo" draggable="false" />
+      <span class="enter-screen__hint">click to enter</span>
+    </div>
+  </div>
 
   <!-- Subtle Custom Cursor -->
   <div class="cursor-ring" id="cursor-ring" aria-hidden="true"></div>
