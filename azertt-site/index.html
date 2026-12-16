@@ -16,7 +16,7 @@
 
   <link rel="icon" type="image/png" href="./assets/az-logo.png" />
 
-  <link rel="stylesheet" href="./styles.css?v=10" />
+  <link rel="stylesheet" href="./styles.css?v=11" />
 </head>
 <body data-view="home">
   <!-- Background Edit Layer -->
@@ -102,18 +102,18 @@
         </div>
 
         <!-- Subtle scroll cue -->
-        <button type="button" class="scroll-cue" id="scroll-cue" aria-label="Scroll to projects ive made">
-          <span class="scroll-cue__label">projects</span>
+        <button type="button" class="scroll-cue" id="scroll-cue" aria-label="Scroll to archive">
+          <span class="scroll-cue__label">archive</span>
           <svg class="scroll-cue__chevron" viewBox="0 0 16 10" fill="none" aria-hidden="true">
             <path d="M2 2 L8 8 L14 2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </button>
       </div>
 
-      <!-- Scroll-Down Projects Showcase (3x2 grid) -->
+      <!-- Scroll-Down Archive Showcase (3x2 grid) -->
       <div class="projects-showcase" id="projects-showcase" aria-labelledby="projects-heading">
         <div class="projects-heading-wrap" id="projects-heading-wrap">
-          <h2 class="projects-heading" id="projects-heading">projects ive made</h2>
+          <h2 class="projects-heading" id="projects-heading">archive</h2>
         </div>
 
         <div class="projects-grid" id="projects-grid"></div>
@@ -270,21 +270,14 @@
     </div>
   </aside>
 
-  <!-- Classic Retro Microsoft Video Player Popup -->
+  <!-- Dark Y2K / Chrome Video Player Window -->
   <div class="wmp-backdrop" id="wmp-backdrop" hidden>
     <div class="wmp-window" id="wmp-window" role="dialog" aria-modal="true" aria-labelledby="wmp-title-text">
       <!-- Title Bar (draggable) -->
       <div class="wmp-titlebar" id="wmp-titlebar">
         <div class="wmp-titlebar__left">
-          <svg class="wmp-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="1" y="2" width="14" height="12" fill="#101820" stroke="#ffffff" stroke-width="1" />
-            <rect x="2" y="3" width="2" height="2" fill="#c0c0c0" />
-            <rect x="2" y="7" width="2" height="2" fill="#c0c0c0" />
-            <rect x="2" y="11" width="2" height="2" fill="#c0c0c0" />
-            <rect x="12" y="3" width="2" height="2" fill="#c0c0c0" />
-            <rect x="12" y="7" width="2" height="2" fill="#c0c0c0" />
-            <rect x="12" y="11" width="2" height="2" fill="#c0c0c0" />
-            <polygon points="6,5 11,8 6,11" fill="#5ce1ff" />
+          <svg class="wmp-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0 L9.4 6.6 L16 8 L9.4 9.4 L8 16 L6.6 9.4 L0 8 L6.6 6.6 Z" />
           </svg>
           <span class="wmp-titlebar__text" id="wmp-title-text">current edit im working on</span>
         </div>
@@ -296,18 +289,18 @@
           <button type="button" class="wmp-winbtn" id="wmp-max" aria-label="Toggle size" title="Maximize / Restore">
             <span class="wmp-glyph wmp-glyph--max" aria-hidden="true"></span>
           </button>
-          <button type="button" class="wmp-winbtn" id="wmp-close" aria-label="Close" title="Close">
+          <button type="button" class="wmp-winbtn wmp-winbtn--close" id="wmp-close" aria-label="Close" title="Close">
             <span class="wmp-glyph wmp-glyph--close" aria-hidden="true">&times;</span>
           </button>
         </div>
       </div>
 
-      <!-- Classic Menu Bar -->
+      <!-- Minimal Menu Bar -->
       <div class="wmp-menubar">
-        <button type="button" class="wmp-menu-item" id="wmp-menu-close"><u>F</u>ile</button>
-        <button type="button" class="wmp-menu-item" id="wmp-menu-size"><u>V</u>iew</button>
-        <button type="button" class="wmp-menu-item" id="wmp-menu-play"><u>P</u>lay</button>
-        <button type="button" class="wmp-menu-item" id="wmp-menu-loop"><u>L</u>oop</button>
+        <button type="button" class="wmp-menu-item" id="wmp-menu-close">file</button>
+        <button type="button" class="wmp-menu-item" id="wmp-menu-size">view</button>
+        <button type="button" class="wmp-menu-item" id="wmp-menu-play">play</button>
+        <button type="button" class="wmp-menu-item" id="wmp-menu-loop">loop</button>
       </div>
 
       <!-- Sunken Video Viewport -->
@@ -401,7 +394,7 @@
     </svg>
   </div>
 
-  <script src="./config.js?v=10"></script>
-  <script src="./app.js?v=10"></script>
+  <script src="./config.js?v=11"></script>
+  <script src="./app.js?v=11"></script>
 </body>
 </html>
