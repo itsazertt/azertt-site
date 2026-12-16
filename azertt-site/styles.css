@@ -49,6 +49,7 @@ body {
   color: var(--chrome-text);
   font-family: var(--font-display);
   overflow-x: hidden;
+  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -67,7 +68,13 @@ body {
   z-index: 0;
   overflow: hidden;
   background: var(--bg-void);
-  animation: pageFadeIn 1.05s var(--ease-chrome) both;
+  animation: pageFadeIn 1.05s var(--ease-chrome);
+}
+
+.bg-scroll-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
 }
 
 @keyframes pageFadeIn {
@@ -189,7 +196,8 @@ body:not([data-view="home"]) .bg-media {
   filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.24));
 }
 
-body:not([data-view="home"]) .top-logo {
+body:not([data-view="home"]) .top-logo,
+body[data-scrolled="true"] .top-logo {
   opacity: 0.85;
   visibility: visible;
   pointer-events: auto;
@@ -197,7 +205,9 @@ body:not([data-view="home"]) .top-logo {
 }
 
 body:not([data-view="home"]) .top-logo:hover,
-body:not([data-view="home"]) .top-logo:focus-visible {
+body:not([data-view="home"]) .top-logo:focus-visible,
+body[data-scrolled="true"] .top-logo:hover,
+body[data-scrolled="true"] .top-logo:focus-visible {
   opacity: 1;
   transform: scale(1.07);
   filter: drop-shadow(0 0 18px rgba(173, 234, 248, 0.52));
@@ -301,6 +311,13 @@ body:not([data-view="home"]) .top-logo:focus-visible {
   animation: pageRiseIn 0.95s var(--ease-chrome) 0.16s both;
 }
 
+body[data-view="home"] .stage {
+  padding: 0;
+  align-items: stretch;
+  justify-content: flex-start;
+  flex-direction: column;
+}
+
 .view {
   width: 100%;
   display: flex;
@@ -332,7 +349,239 @@ body:not([data-view="home"]) .top-logo:focus-visible {
    ========================================================= */
 
 .view--home {
+  gap: 0;
+  justify-content: flex-start;
+}
+
+.hero-fold {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 104px 20px 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: clamp(28px, 5vh, 46px);
+}
+
+.scroll-cue {
+  position: absolute;
+  bottom: clamp(22px, 3.6vh, 36px);
+  left: 50%;
+  transform: translateX(-50%);
+  appearance: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: rgba(232, 244, 250, 0.48);
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: lowercase;
+  transition: opacity 0.35s var(--ease-chrome), color 0.25s ease, transform 0.35s var(--ease-chrome);
+}
+
+.scroll-cue:hover {
+  color: #ffffff;
+}
+
+.scroll-cue.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(8px);
+}
+
+.scroll-cue__chevron {
+  width: 14px;
+  height: 9px;
+  animation: cueFloat 2.1s ease-in-out infinite;
+}
+
+@keyframes cueFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+/* =========================================================
+   Scroll-Down Projects Showcase (3x2 Grid)
+   ========================================================= */
+
+.projects-showcase {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(92px, 12vh, 132px) clamp(20px, 5vw, 68px) clamp(110px, 14vh, 140px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 4.5vh, 48px);
+}
+
+.projects-heading-wrap {
+  text-align: center;
+  opacity: 0;
+  transform: translateY(24px) scale(0.95);
+  filter: blur(4px);
+  transition:
+    opacity 0.65s var(--ease-chrome),
+    transform 0.72s cubic-bezier(0.22, 1.18, 0.36, 1),
+    filter 0.65s var(--ease-chrome);
+}
+
+.projects-heading-wrap.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+
+.projects-heading {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: #ffffff;
+  text-shadow:
+    0 0 18px rgba(255, 255, 255, 0.24),
+    0 0 34px rgba(166, 232, 247, 0.16);
+}
+
+.projects-grid {
+  width: min(1140px, 100%);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 2.2vw, 28px);
+}
+
+.project-card {
+  position: relative;
+  appearance: none;
+  border: 1px solid rgba(220, 236, 245, 0.12);
+  background: #070b0f;
+  padding: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  cursor: pointer;
+  display: block;
+  text-align: left;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+
+  /* Pop-up entrance state */
+  opacity: 0;
+  transform: translateY(36px) scale(0.9);
+  filter: blur(4px);
+  transition:
+    opacity 0.62s var(--ease-chrome),
+    transform 0.72s cubic-bezier(0.22, 1.18, 0.36, 1),
+    filter 0.6s var(--ease-chrome),
+    border-color 0.28s ease,
+    box-shadow 0.28s ease;
+  transition-delay: var(--pop-delay, 0ms);
+}
+
+.projects-grid.is-visible .project-card {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+}
+
+.projects-grid.is-visible .project-card:hover,
+.projects-grid.is-visible .project-card:focus-visible {
+  transition-delay: 0ms;
+  transform: translateY(-4px) scale(1.02);
+  border-color: rgba(235, 248, 255, 0.42);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.8),
+    0 0 24px rgba(166, 232, 247, 0.18);
+  outline: none;
+}
+
+.project-card__thumb,
+.project-card__preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s var(--ease-chrome), opacity 0.35s ease, filter 0.35s ease;
+}
+
+.project-card__thumb {
+  filter: brightness(0.86) contrast(1.04);
+}
+
+.project-card__preview {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.project-card.is-previewing .project-card__preview {
+  opacity: 1;
+}
+
+.project-card:hover .project-card__thumb,
+.project-card:hover .project-card__preview {
+  transform: scale(1.04);
+  filter: brightness(1) contrast(1.05);
+}
+
+.project-card__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.04) 40%, rgba(2, 5, 9, 0.72) 100%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 12px 14px;
+  pointer-events: none;
+}
+
+.project-card__title {
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  color: rgba(240, 248, 252, 0.86);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+  transition: color 0.25s ease;
+}
+
+.project-card:hover .project-card__title {
+  color: #ffffff;
+}
+
+.project-card__play {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 10, 14, 0.58);
+  border: 1px solid rgba(235, 248, 255, 0.28);
+  color: #ffffff;
+  opacity: 0.75;
+  transform: scale(0.94);
+  transition: opacity 0.25s ease, transform 0.25s var(--ease-chrome), border-color 0.25s ease;
+}
+
+.project-card__play svg {
+  width: 11px;
+  height: 11px;
+  margin-left: 1.5px;
+}
+
+.project-card:hover .project-card__play {
+  opacity: 1;
+  transform: scale(1.06);
+  border-color: rgba(235, 248, 255, 0.7);
 }
 
 .hero-emblem {
@@ -1434,12 +1683,28 @@ body:not([data-view="home"]) .top-logo:focus-visible {
    Responsive & Reduced Motion
    ========================================================= */
 
+@media (max-width: 860px) {
+  .projects-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 600px) {
+  .projects-grid {
+    grid-template-columns: 1fr;
+    max-width: 420px;
+  }
+
+  .scroll-cue {
+    bottom: 84px;
+  }
+
   .top-nav-wrap {
     padding-top: 22px;
   }
 
-  body:not([data-view="home"]) .top-nav-wrap {
+  body:not([data-view="home"]) .top-nav-wrap,
+  body[data-scrolled="true"] .top-nav-wrap {
     padding-top: 56px;
   }
 
@@ -1449,12 +1714,15 @@ body:not([data-view="home"]) .top-logo:focus-visible {
     transform: translateX(-6px) scale(0.94);
   }
 
-  body:not([data-view="home"]) .top-logo {
+  body:not([data-view="home"]) .top-logo,
+  body[data-scrolled="true"] .top-logo {
     transform: translateX(0) scale(1);
   }
 
   body:not([data-view="home"]) .top-logo:hover,
-  body:not([data-view="home"]) .top-logo:focus-visible {
+  body:not([data-view="home"]) .top-logo:focus-visible,
+  body[data-scrolled="true"] .top-logo:hover,
+  body[data-scrolled="true"] .top-logo:focus-visible {
     transform: scale(1.06);
   }
 

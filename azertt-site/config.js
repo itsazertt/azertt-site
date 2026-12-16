@@ -84,6 +84,46 @@ window.AZERTT_CONFIG = {
     defaultVolume: 0.75,
   },
 
+  // Projects Showcase (scroll down on home view — 3x2 grid)
+  projects: [
+    {
+      title: 'edit 01',
+      filename: 'project-1.mp4',
+      src: './assets/projects/project-1.mp4',
+      thumb: './assets/projects/project-1.jpg',
+    },
+    {
+      title: 'edit 02',
+      filename: 'project-2.mp4',
+      src: './assets/projects/project-2.mp4',
+      thumb: './assets/projects/project-2.jpg',
+    },
+    {
+      title: 'edit 03',
+      filename: 'project-3.mp4',
+      src: './assets/projects/project-3.mp4',
+      thumb: './assets/projects/project-3.jpg',
+    },
+    {
+      title: 'edit 04',
+      filename: 'project-4.mp4',
+      src: './assets/projects/project-4.mp4',
+      thumb: './assets/projects/project-4.jpg',
+    },
+    {
+      title: 'edit 05',
+      filename: 'project-5.mp4',
+      src: './assets/projects/project-5.mp4',
+      thumb: './assets/projects/project-5.jpg',
+    },
+    {
+      title: 'edit 06',
+      filename: 'project-6.mp4',
+      src: './assets/projects/project-6.mp4',
+      thumb: './assets/projects/project-6.jpg',
+    },
+  ],
+
   // Website Playlist (bottom-left Now Playing player)
   music: {
     defaultVolume: 0.2,

@@ -80,6 +80,18 @@
         history.replaceState(null, '', nextHash || window.location.pathname + window.location.search);
       }
     }
+
+    if (next !== 'home') {
+      window.scrollTo(0, 0);
+      document.body.dataset.scrolled = 'false';
+      const bgLayer = document.getElementById('bg-scroll-layer');
+      if (bgLayer) {
+        bgLayer.style.opacity = '1';
+        bgLayer.style.transform = '';
+      }
+    } else {
+      window.dispatchEvent(new Event('scroll'));
+    }
   }
 
   function initNavigation() {
@@ -91,7 +103,13 @@
     });
 
     document.querySelectorAll('[data-action="home"]').forEach((el) => {
-      el.addEventListener('click', () => setView('home'));
+      el.addEventListener('click', () => {
+        if (currentView === 'home') {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          setView('home');
+        }
+      });
     });
 
     document.addEventListener('keydown', (e) => {
@@ -769,6 +787,7 @@
         e.target.closest &&
         (e.target.closest('#music-dock') ||
           e.target.closest('[data-action="open-video"]') ||
+          e.target.closest('.project-card') ||
           e.target.closest('#wmp-backdrop'))
       ) {
         return;
@@ -962,7 +981,8 @@
     if (volSlider) volSlider.value = String(defaultVol);
 
     let lastVol = defaultVol || 0.75;
-    let isLoaded = false;
+    let activeEdit = editCfg;
+    let loadedSrc = '';
     let isScrubbing = false;
     let hasDragged = false;
     let winLeft = 0;
@@ -1012,7 +1032,7 @@
       win.dataset.playing = String(playing);
       win.dataset.muted = String(video.muted || video.volume === 0);
       if (statusEl) {
-        const fileHint = editCfg.filename ? ` — ${editCfg.filename}` : '';
+        const fileHint = activeEdit && activeEdit.filename ? ` — ${activeEdit.filename}` : '';
         statusEl.textContent = customLabel || (playing ? `Playing${fileHint}` : `Paused${fileHint}`);
       }
     }
@@ -1040,14 +1060,32 @@
       requestAnimationFrame(centerWindow);
     }
 
-    function openModal() {
-      if (!isLoaded) {
-        video.src = editCfg.src;
-        isLoaded = true;
+    function openModal(item) {
+      const nextEdit = item && item.src ? item : editCfg;
+      if (!nextEdit || !nextEdit.src) return;
+      activeEdit = nextEdit;
+
+      if (titleText) {
+        titleText.textContent = nextEdit.title || 'azertt — video';
       }
-      hasDragged = false;
-      backdrop.hidden = false;
-      centerWindow();
+
+      if (loadedSrc !== nextEdit.src) {
+        video.src = nextEdit.src;
+        loadedSrc = nextEdit.src;
+        video.currentTime = 0;
+        if (scrubFill) scrubFill.style.width = '0%';
+        if (scrubThumb) scrubThumb.style.left = '0%';
+        if (timeEl) timeEl.textContent = '00:00 / 00:00';
+      }
+
+      if (backdrop.hidden) {
+        hasDragged = false;
+        backdrop.hidden = false;
+        centerWindow();
+      } else if (!hasDragged) {
+        requestAnimationFrame(centerWindow);
+      }
+
       if (musicApi) musicApi.pauseForVideo();
       video.play().catch(() => {
         syncState('Ready — click Play');
@@ -1063,7 +1101,7 @@
     }
 
     document.querySelectorAll('[data-action="open-video"]').forEach((el) => {
-      el.addEventListener('click', openModal);
+      el.addEventListener('click', () => openModal(editCfg));
     });
 
     [closeBtn, minBtn, menuClose].filter(Boolean).forEach((btn) => {
@@ -1244,6 +1282,165 @@
       if (!isScrubbing) updateProgressUI();
     });
     video.addEventListener('ended', () => syncState('Stopped'));
+
+    return {
+      open: openModal,
+      close: closeModal,
+    };
+  }
+
+  /* =========================================================
+     9. Scroll-Down Projects Showcase & Background Upward Fade
+     ========================================================= */
+  function initProjectsShowcase(videoApi) {
+    const grid = document.getElementById('projects-grid');
+    const showcase = document.getElementById('projects-showcase');
+    const headingWrap = document.getElementById('projects-heading-wrap');
+    const bgLayer = document.getElementById('bg-scroll-layer');
+    const scrollCue = document.getElementById('scroll-cue');
+    const projects = Array.isArray(cfg.projects) ? cfg.projects : [];
+
+    if (!grid || !showcase) return;
+
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    grid.innerHTML = '';
+    projects.forEach((proj, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'project-card';
+      btn.style.setProperty('--pop-delay', `${idx * 80}ms`);
+      btn.setAttribute('aria-label', `Play ${proj.title}`);
+
+      const img = document.createElement('img');
+      img.className = 'project-card__thumb';
+      img.src = proj.thumb;
+      img.alt = proj.title;
+      img.loading = 'lazy';
+      img.draggable = false;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'project-card__overlay';
+
+      const title = document.createElement('span');
+      title.className = 'project-card__title';
+      title.textContent = proj.title;
+
+      const playBadge = document.createElement('span');
+      playBadge.className = 'project-card__play';
+      playBadge.innerHTML =
+        '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><polygon points="4,2 13,8 4,14" /></svg>';
+
+      overlay.append(title, playBadge);
+      btn.append(img, overlay);
+
+      // Subtle muted hover preview on desktop (lazy-mounted on first hover)
+      if (finePointer && proj.src) {
+        let previewVideo = null;
+
+        btn.addEventListener('pointerenter', () => {
+          if (!previewVideo) {
+            previewVideo = document.createElement('video');
+            previewVideo.className = 'project-card__preview';
+            previewVideo.src = proj.src;
+            previewVideo.muted = true;
+            previewVideo.loop = true;
+            previewVideo.playsInline = true;
+            previewVideo.preload = 'metadata';
+            btn.insertBefore(previewVideo, overlay);
+          }
+          previewVideo.currentTime = 0;
+          const p = previewVideo.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => btn.classList.add('is-previewing')).catch(() => {});
+          }
+        });
+
+        btn.addEventListener('pointerleave', () => {
+          btn.classList.remove('is-previewing');
+          if (previewVideo) {
+            previewVideo.pause();
+          }
+        });
+      }
+
+      btn.addEventListener('click', () => {
+        if (videoApi && typeof videoApi.open === 'function') {
+          videoApi.open(proj);
+        }
+      });
+
+      grid.appendChild(btn);
+    });
+
+    if (scrollCue) {
+      scrollCue.addEventListener('click', () => {
+        showcase.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    // Pop-up reveal when scrolling down into projects section
+    function setShowcaseVisible(visible) {
+      if (headingWrap) headingWrap.classList.toggle('is-visible', visible);
+      grid.classList.toggle('is-visible', visible);
+    }
+
+    if ('IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              setShowcaseVisible(true);
+            }
+          });
+        },
+        { threshold: 0.16 }
+      );
+      observer.observe(showcase);
+    } else {
+      setShowcaseVisible(true);
+    }
+
+    // Smooth background upward fade-out on scroll down + fade-in on scroll up
+    let ticking = false;
+    function updateScrollEffects() {
+      ticking = false;
+      if (currentView !== 'home') return;
+
+      const y = window.scrollY || window.pageYOffset || 0;
+      const vh = window.innerHeight || 800;
+      const raw = Math.min(1, Math.max(0, y / (vh * 0.72)));
+      const eased = raw * raw * (3 - 2 * raw);
+
+      if (bgLayer) {
+        bgLayer.style.opacity = String(Number((1 - eased).toFixed(4)));
+        bgLayer.style.transform = `translate3d(0, ${(-eased * 16).toFixed(2)}vh, 0)`;
+      }
+
+      if (scrollCue) {
+        scrollCue.classList.toggle('is-hidden', y > 40);
+      }
+
+      document.body.dataset.scrolled = y > vh * 0.36 ? 'true' : 'false';
+
+      // Trigger pop-in smoothly when scrolling down; reset cleanly at top
+      if (y > vh * 0.28) {
+        setShowcaseVisible(true);
+      } else if (y < 24) {
+        setShowcaseVisible(false);
+      }
+    }
+
+    function onScroll() {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(updateScrollEffects);
+      }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    updateScrollEffects();
   }
 
   /* =========================================================
@@ -1256,5 +1453,6 @@
   initContactForm();
   initPointerFX();
   const musicApi = initMusicPlayer();
-  initVideoModal(musicApi);
+  const videoApi = initVideoModal(musicApi);
+  initProjectsShowcase(videoApi);
 })();
