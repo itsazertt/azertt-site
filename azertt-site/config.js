@@ -89,8 +89,8 @@ window.AZERTT_CONFIG = {
     {
       title: 'edit 01',
       filename: 'project-1.mp4',
-      src: './assets/projects/project-1.mp4',
-      thumb: './assets/projects/project-1.jpg',
+      src: './assets/projects/project-1.mp4?v=2',
+      thumb: './assets/projects/project-1.jpg?v=2',
     },
     {
       title: 'edit 02',
