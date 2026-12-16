@@ -1,0 +1,526 @@
+(() => {
+  const cfg = window.AZERTT_CONFIG || {};
+
+  /* =========================================================
+     1. Background Media Setup (supports .gif, .webp, .mp4)
+     ========================================================= */
+  function initBackground() {
+    const slot = document.getElementById('bg-media-slot');
+    const bg = cfg.background || {};
+    if (!slot || !bg.src) return;
+
+    const wantsVideo = bg.type === 'video' || /\.(mp4|webm)(\?.*)?$/i.test(bg.src);
+    const existingVideo = slot.querySelector('video');
+    if (wantsVideo && existingVideo && existingVideo.getAttribute('src') === bg.src) {
+      existingVideo.muted = true;
+      existingVideo.play().catch(() => {});
+      return;
+    }
+
+    slot.innerHTML = '';
+
+    if (wantsVideo) {
+      const video = document.createElement('video');
+      video.className = 'bg-media';
+      video.src = bg.src;
+      if (bg.poster) video.poster = bg.poster;
+      video.autoplay = true;
+      video.loop = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      slot.appendChild(video);
+      video.play().catch(() => {});
+    } else {
+      const img = document.createElement('img');
+      const isAnimatedGif = /\.gif(\?.*)?$/i.test(bg.src);
+      img.className = isAnimatedGif ? 'bg-media' : 'bg-media bg-media--still';
+      img.src = bg.src;
+      img.alt = '';
+      slot.appendChild(img);
+    }
+  }
+
+  /* =========================================================
+     2. Tab Navigation (Home / Socials / Contact / Projects)
+     ========================================================= */
+  const VALID_TABS = new Set(['home', 'socials', 'contact', 'projects']);
+  const views = {
+    home: document.getElementById('panel-home'),
+    socials: document.getElementById('panel-socials'),
+    contact: document.getElementById('panel-contact'),
+    projects: document.getElementById('panel-projects'),
+  };
+  const navButtons = Array.from(document.querySelectorAll('.nav-tab[data-tab]'));
+
+  let currentView = 'home';
+
+  function setView(target, updateHash = true) {
+    const next = VALID_TABS.has(target) ? target : 'home';
+    currentView = next;
+    document.body.dataset.view = next;
+
+    Object.entries(views).forEach(([key, el]) => {
+      if (!el) return;
+      const active = key === next;
+      el.hidden = !active;
+      el.classList.toggle('is-active', active);
+    });
+
+    navButtons.forEach((btn) => {
+      const active = btn.dataset.tab === next;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-expanded', String(active));
+    });
+
+    if (updateHash) {
+      const nextHash = next === 'home' ? '' : `#${next}`;
+      if (window.location.hash !== nextHash) {
+        history.replaceState(null, '', nextHash || window.location.pathname + window.location.search);
+      }
+    }
+  }
+
+  function initNavigation() {
+    navButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        setView(currentView === tab ? 'home' : tab);
+      });
+    });
+
+    document.querySelectorAll('[data-action="home"]').forEach((el) => {
+      el.addEventListener('click', () => setView('home'));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && currentView !== 'home') {
+        setView('home');
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      const hashTab = window.location.hash.replace('#', '').toLowerCase();
+      setView(VALID_TABS.has(hashTab) ? hashTab : 'home', false);
+    });
+
+    const initialHash = window.location.hash.replace('#', '').toLowerCase();
+    setView(VALID_TABS.has(initialHash) ? initialHash : 'home', false);
+  }
+
+  /* =========================================================
+     3. Social Links Renderer
+     ========================================================= */
+  const SOCIAL_ICONS = {
+    tiktok:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>',
+    twitch:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0 1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg>',
+    youtube:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>',
+    x:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>',
+    discord:
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>',
+  };
+
+  function initSocials() {
+    const list = document.getElementById('social-list');
+    if (!list || !Array.isArray(cfg.socials)) return;
+
+    list.innerHTML = '';
+    cfg.socials.forEach((item) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.className = 'social-link';
+      a.href = item.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'social-link__icon';
+      iconWrap.innerHTML = SOCIAL_ICONS[item.id] || SOCIAL_ICONS.x;
+
+      const meta = document.createElement('span');
+      meta.className = 'social-link__meta';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'social-link__name';
+      nameEl.textContent = item.name;
+
+      const handleEl = document.createElement('span');
+      handleEl.className = 'social-link__handle';
+      handleEl.textContent = item.handle;
+
+      meta.append(nameEl, handleEl);
+
+      const arrow = document.createElement('span');
+      arrow.className = 'social-link__arrow';
+      arrow.textContent = '↗';
+      arrow.setAttribute('aria-hidden', 'true');
+
+      a.append(iconWrap, meta, arrow);
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+  }
+
+  /* =========================================================
+     4. Live Discord Presence Card (Lanyard REST + WebSocket)
+     ========================================================= */
+  const STATUS_LABELS = {
+    online: 'online',
+    idle: 'idle',
+    dnd: 'dnd',
+    offline: 'offline',
+  };
+
+  function resolveActivityAsset(activity) {
+    if (!activity || !activity.assets || !activity.assets.large_image) return '';
+    const img = activity.assets.large_image;
+    if (img.startsWith('mp:external/')) {
+      return `https://media.discordapp.net/external/${img.slice('mp:external/'.length)}`;
+    }
+    if (img.startsWith('spotify:')) {
+      return `https://i.scdn.co/image/${img.slice('spotify:'.length)}`;
+    }
+    if (activity.application_id) {
+      return `https://cdn.discordapp.com/app-assets/${activity.application_id}/${img}.png`;
+    }
+    return '';
+  }
+
+  function extractDiscordViewModel(data) {
+    const dc = cfg.discord || {};
+    const user = data.discord_user || {};
+    const status = STATUS_LABELS[data.discord_status] ? data.discord_status : 'offline';
+
+    let avatarUrl = dc.fallbackAvatar || './assets/az-logo.png';
+    if (user.id && user.avatar) {
+      const ext = user.avatar.startsWith('a_') ? 'gif' : 'png';
+      avatarUrl = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=128`;
+    } else if (user.id) {
+      const defaultIdx = Number((BigInt(user.id) >> 22n) % 6n);
+      avatarUrl = `https://cdn.discordapp.com/embed/avatars/${defaultIdx}.png`;
+    }
+
+    let decorationUrl = '';
+    if (user.avatar_decoration_data && user.avatar_decoration_data.asset) {
+      decorationUrl = `https://cdn.discordapp.com/avatar-decoration-presets/${user.avatar_decoration_data.asset}.png?size=160`;
+    }
+
+    const displayName = user.global_name || user.username || dc.fallbackDisplayName || 'azertt';
+    const handle = user.username ? `@${user.username}` : `@${dc.fallbackUsername || 'itsazertt'}`;
+
+    const activities = Array.isArray(data.activities) ? data.activities : [];
+    const customStatus = activities.find((a) => a.type === 4);
+    const activeApp = activities.find((a) => a.type !== 4 && a.name !== 'Spotify');
+
+    let activityText = dc.fallbackBio || 'edits & visuals';
+    let artUrl = '';
+
+    if (data.listening_to_spotify && data.spotify) {
+      activityText = `listening to ${data.spotify.song} — ${data.spotify.artist}`;
+      artUrl = data.spotify.album_art_url || '';
+    } else if (activeApp) {
+      const verb = activeApp.type === 2 ? 'listening to' : activeApp.type === 3 ? 'watching' : 'on';
+      const detail = activeApp.details || activeApp.state || '';
+      activityText = detail ? `${verb} ${activeApp.name} — ${detail}` : `${verb} ${activeApp.name}`;
+      artUrl = resolveActivityAsset(activeApp);
+    } else if (customStatus && (customStatus.state || customStatus.emoji)) {
+      const emoji = customStatus.emoji && !customStatus.emoji.id ? `${customStatus.emoji.name} ` : '';
+      activityText = `${emoji}${customStatus.state || ''}`.trim();
+    } else if (status === 'online') {
+      activityText = 'currently active on discord';
+    } else if (status === 'idle') {
+      activityText = 'currently idle';
+    } else if (status === 'dnd') {
+      activityText = 'editing — do not disturb';
+    } else {
+      activityText = dc.fallbackBio || 'currently offline';
+    }
+
+    return {
+      status,
+      statusLabel: STATUS_LABELS[status],
+      avatarUrl,
+      decorationUrl,
+      displayName,
+      handle,
+      activityText,
+      artUrl,
+    };
+  }
+
+  function renderDiscordCards(vm) {
+    const cards = [
+      document.getElementById('discord-card-home'),
+      document.getElementById('discord-card-socials'),
+    ].filter(Boolean);
+
+    cards.forEach((card) => {
+      card.dataset.status = vm.status;
+
+      const avatar = card.querySelector('.discord-card__avatar');
+      const deco = card.querySelector('.discord-card__decoration');
+      const name = card.querySelector('.discord-card__name');
+      const handle = card.querySelector('.discord-card__handle');
+      const pill = card.querySelector('.discord-card__status-pill');
+      const activity = card.querySelector('.discord-card__activity');
+      const art = card.querySelector('.discord-card__art');
+      const join = card.querySelector('.discord-card__join');
+
+      if (avatar) avatar.src = vm.avatarUrl;
+      if (deco) {
+        if (vm.decorationUrl) {
+          deco.src = vm.decorationUrl;
+          deco.hidden = false;
+        } else {
+          deco.hidden = true;
+        }
+      }
+      if (name) name.textContent = vm.displayName;
+      if (handle) handle.textContent = vm.handle;
+      if (pill) pill.textContent = vm.statusLabel;
+      if (activity) {
+        activity.textContent = vm.activityText;
+        activity.title = vm.activityText;
+      }
+      if (art) {
+        if (vm.artUrl) {
+          art.src = vm.artUrl;
+          art.hidden = false;
+        } else {
+          art.hidden = true;
+        }
+      }
+      if (join && cfg.discord && cfg.discord.serverInvite) {
+        join.href = cfg.discord.serverInvite;
+      }
+    });
+  }
+
+  function initDiscordPresence() {
+    const dc = cfg.discord || {};
+    const userId = (dc.userId || '').trim();
+
+    renderDiscordCards({
+      status: 'offline',
+      statusLabel: 'offline',
+      avatarUrl: dc.fallbackAvatar || './assets/az-logo.png',
+      decorationUrl: '',
+      displayName: dc.fallbackDisplayName || 'azertt',
+      handle: `@${dc.fallbackUsername || 'itsazertt'}`,
+      activityText: dc.fallbackBio || 'edits & visuals',
+      artUrl: '',
+    });
+
+    if (!userId) {
+      console.info(
+        '[azertt] Set discord.userId in config.js (and join discord.gg/lanyard) to enable live Discord PFP & status.'
+      );
+      return;
+    }
+
+    // Immediate REST hydration
+    fetch(`https://api.lanyard.rest/v1/users/${encodeURIComponent(userId)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (payload && payload.success && payload.data) {
+          renderDiscordCards(extractDiscordViewModel(payload.data));
+        }
+      })
+      .catch(() => {});
+
+    // Live WebSocket updates
+    let ws;
+    let heartbeatTimer;
+
+    function connectSocket() {
+      try {
+        ws = new WebSocket('wss://api.lanyard.rest/socket');
+      } catch {
+        return;
+      }
+
+      ws.addEventListener('message', (event) => {
+        let msg;
+        try {
+          msg = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+
+        if (msg.op === 1 && msg.d && msg.d.heartbeat_interval) {
+          ws.send(JSON.stringify({ op: 2, d: { subscribe_to_id: userId } }));
+          clearInterval(heartbeatTimer);
+          heartbeatTimer = setInterval(() => {
+            if (ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({ op: 3 }));
+            }
+          }, msg.d.heartbeat_interval);
+        }
+
+        if (msg.op === 0 && (msg.t === 'INIT_STATE' || msg.t === 'PRESENCE_UPDATE') && msg.d) {
+          renderDiscordCards(extractDiscordViewModel(msg.d));
+        }
+      });
+
+      ws.addEventListener('close', () => {
+        clearInterval(heartbeatTimer);
+        setTimeout(connectSocket, 6000);
+      });
+    }
+
+    connectSocket();
+  }
+
+  /* =========================================================
+     5. Contact Form (Web3Forms / Cloudflare Pages Function)
+     ========================================================= */
+  function initContactForm() {
+    const form = document.getElementById('contact-form');
+    const statusEl = document.getElementById('form-status');
+    const submitBtn = document.getElementById('contact-submit');
+    if (!form || !statusEl || !submitBtn) return;
+
+    function setStatus(message, type = '') {
+      statusEl.textContent = message;
+      statusEl.className = 'form-status';
+      if (type) statusEl.classList.add(`is-${type}`);
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const data = new FormData(form);
+      if (data.get('botcheck')) return; // silent honeypot drop
+
+      const name = String(data.get('name') || '').trim();
+      const email = String(data.get('email') || '').trim();
+      const topic = String(data.get('topic') || 'General Inquiry').trim();
+      const message = String(data.get('message') || '').trim();
+
+      if (!name || !email || !message) {
+        setStatus('please fill out your name, email, and message.', 'error');
+        return;
+      }
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        setStatus('please enter a valid email address.', 'error');
+        return;
+      }
+
+      const contactCfg = cfg.contact || {};
+      const mode = contactCfg.mode || 'web3forms';
+      const w3Key = (contactCfg.web3formsAccessKey || '').trim();
+
+      submitBtn.disabled = true;
+      setStatus('sending...');
+
+      try {
+        if (mode === 'web3forms' && w3Key) {
+          const res = await fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              access_key: w3Key,
+              subject: `[azertt] ${topic} from ${name}`,
+              from_name: name,
+              email,
+              replyto: email,
+              topic,
+              message,
+            }),
+          });
+          const result = await res.json();
+          if (!res.ok || !result.success) {
+            throw new Error(result.message || 'failed to send message.');
+          }
+          form.reset();
+          setStatus('message sent — i’ll get back to you soon.', 'success');
+        } else if (mode === 'cloudflare') {
+          const res = await fetch(contactCfg.cloudflareEndpoint || '/api/contact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, topic, message }),
+          });
+          const result = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(result.error || 'failed to send message.');
+          }
+          form.reset();
+          setStatus('message sent — i’ll get back to you soon.', 'success');
+        } else if (contactCfg.fallbackEmail) {
+          const subject = encodeURIComponent(`[azertt] ${topic} from ${name}`);
+          const body = encodeURIComponent(`From: ${name} (${email})\n\n${message}`);
+          window.location.href = `mailto:${contactCfg.fallbackEmail}?subject=${subject}&body=${body}`;
+          setStatus('opening your email app...', 'success');
+        } else {
+          setStatus('add your web3forms key in config.js to activate email delivery.', 'error');
+        }
+      } catch (err) {
+        setStatus(err.message || 'something went wrong. try again shortly.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  }
+
+  /* =========================================================
+     6. Subtle Hero Parallax & Custom Cursor
+     ========================================================= */
+  function initPointerFX() {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (reduced || !finePointer) return;
+
+    const emblem = document.getElementById('hero-emblem');
+    const ring = document.getElementById('cursor-ring');
+
+    window.addEventListener('pointermove', (e) => {
+      if (ring) {
+        ring.style.left = `${e.clientX}px`;
+        ring.style.top = `${e.clientY}px`;
+        ring.classList.add('is-visible');
+      }
+
+      if (emblem && currentView === 'home') {
+        const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+        const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+        emblem.style.transform = `perspective(900px) rotateY(${nx * 4.5}deg) rotateX(${-ny * 4.5}deg)`;
+      }
+    });
+
+    document.addEventListener('pointerleave', () => {
+      if (ring) ring.classList.remove('is-visible');
+      if (emblem) emblem.style.transform = '';
+    });
+
+    const interactiveSelector = 'a, button, input, select, textarea';
+    document.addEventListener('pointerover', (e) => {
+      if (ring && e.target.closest(interactiveSelector)) {
+        ring.classList.add('is-hover');
+      }
+    });
+    document.addEventListener('pointerout', (e) => {
+      if (ring && e.target.closest(interactiveSelector)) {
+        ring.classList.remove('is-hover');
+      }
+    });
+  }
+
+  /* =========================================================
+     Boot
+     ========================================================= */
+  initBackground();
+  initNavigation();
+  initSocials();
+  initDiscordPresence();
+  initContactForm();
+  initPointerFX();
+})();

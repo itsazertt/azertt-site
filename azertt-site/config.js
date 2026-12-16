@@ -1,0 +1,78 @@
+/**
+ * azertt — Site Configuration
+ * Edit the values below to connect your live Discord presence, contact form, and background edit.
+ */
+window.AZERTT_CONFIG = {
+  // Brand & metadata
+  displayName: 'azertt',
+  handle: 'itsazertt',
+
+  // Background edit media
+  // Tip: Drop your looping .gif, animated .webp, or .mp4 into ./assets/ and set the path here.
+  // Supported types: 'image' (for .gif / .webp / .png) or 'video' (for .mp4 / .webm)
+  background: {
+    type: 'video',
+    src: './assets/bg-edit.mp4',
+    poster: './assets/bg-edit.webp',
+  },
+
+  // Live Discord Presence Card (guns.lol style via Lanyard API)
+  // 1. Join the Lanyard Discord server once: https://discord.gg/lanyard
+  // 2. Enable Developer Mode in Discord -> right-click your profile -> Copy User ID
+  // 3. Paste your numeric Discord User ID below (e.g. '123456789012345678')
+  discord: {
+    userId: '277124033190035457',
+    fallbackUsername: 'azertt',
+    fallbackDisplayName: 'azertt',
+    fallbackBio: 'edits & visuals',
+    fallbackAvatar: './assets/az-logo.png',
+    serverInvite: 'https://discord.gg/KT9h6xjeek',
+  },
+
+  // Social Links
+  socials: [
+    {
+      id: 'tiktok',
+      name: 'TikTok',
+      handle: '@itsazertt',
+      url: 'https://www.tiktok.com/@itsazertt',
+    },
+    {
+      id: 'twitch',
+      name: 'Twitch',
+      handle: 'itsazertt',
+      url: 'https://www.twitch.tv/itsazertt',
+    },
+    {
+      id: 'youtube',
+      name: 'YouTube',
+      handle: '@notazertt',
+      url: 'https://www.youtube.com/@notazertt',
+    },
+    {
+      id: 'x',
+      name: 'X',
+      handle: '@itsazertt',
+      url: 'https://x.com/itsazertt',
+    },
+    {
+      id: 'discord',
+      name: 'Discord Server',
+      handle: 'discord.gg/KT9h6xjeek',
+      url: 'https://discord.gg/KT9h6xjeek',
+    },
+  ],
+
+  // Contact Form Delivery
+  // Option A (Easiest, free): Set mode to 'web3forms' and paste your free key from https://web3forms.com
+  //   -> Visitors fill in their email; submissions go straight to your inbox with Reply-To set to their email.
+  // Option B (Custom domain via Cloudflare Pages Function + Resend): Set mode to 'cloudflare'
+  //   -> Uses /api/contact (see functions/api/contact.js) with RESEND_API_KEY & CONTACT_TO_EMAIL in Cloudflare Pages env vars.
+  // Fallback: If no key is set yet, submitting opens the visitor's mail client to fallbackEmail.
+  contact: {
+    mode: 'web3forms',
+    web3formsAccessKey: '60af739c-e5f7-42f2-8677-e8a4530b31bb',
+    cloudflareEndpoint: '/api/contact',
+    fallbackEmail: '',
+  },
+};
