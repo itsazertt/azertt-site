@@ -765,6 +765,8 @@
     }
 
     document.addEventListener('pointerdown', unlockOnFirstGesture, { passive: true });
+    document.addEventListener('click', unlockOnFirstGesture, { passive: true });
+    document.addEventListener('touchstart', unlockOnFirstGesture, { passive: true });
     document.addEventListener('keydown', unlockOnFirstGesture);
 
     audio.addEventListener('play', () => {
