@@ -470,44 +470,180 @@
   }
 
   /* =========================================================
-     6. Subtle Hero Parallax & Custom Cursor
+     6. Subtle Hero Parallax & Star Cursor + Sparkle Particles
      ========================================================= */
   function initPointerFX() {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    if (reduced || !finePointer) return;
+    if (!finePointer) return;
 
     const emblem = document.getElementById('hero-emblem');
-    const ring = document.getElementById('cursor-ring');
+    const star = document.getElementById('cursor-star');
+    const canvas = document.getElementById('cursor-particles');
+    const ctx = canvas && !reduced ? canvas.getContext('2d') : null;
 
-    window.addEventListener('pointermove', (e) => {
-      if (ring) {
-        ring.style.left = `${e.clientX}px`;
-        ring.style.top = `${e.clientY}px`;
-        ring.classList.add('is-visible');
+    if (star) {
+      document.body.classList.add('has-star-cursor');
+    }
+
+    const particles = [];
+    let rafId = 0;
+    let lastSpawnX = -999;
+    let lastSpawnY = -999;
+
+    function resizeCanvas() {
+      if (!canvas || !ctx) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    if (canvas && ctx) {
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas, { passive: true });
+    }
+
+    function drawMiniStar(x, y, r, rot, alpha, tint) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = tint;
+      ctx.shadowColor = 'rgba(166, 232, 247, 0.8)';
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      const inner = r * 0.24;
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 === 0 ? r : inner;
+        const ang = (i * Math.PI) / 4;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function spawnParticles(x, y, count, burst = false) {
+      if (!ctx) return;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = burst ? 0.9 + Math.random() * 2.1 : 0.2 + Math.random() * 0.75;
+        particles.push({
+          x: x + (Math.random() - 0.5) * (burst ? 4 : 8),
+          y: y + (Math.random() - 0.5) * (burst ? 4 : 8),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed + (burst ? 0.1 : 0.35),
+          size: burst ? 3 + Math.random() * 3.8 : 2 + Math.random() * 3.2,
+          rot: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 0.1,
+          life: 1,
+          decay: burst ? 0.024 + Math.random() * 0.018 : 0.022 + Math.random() * 0.02,
+          isStar: Math.random() < (burst ? 0.8 : 0.55),
+          tint: Math.random() < 0.38 ? '#b8f0ff' : '#ffffff',
+        });
+      }
+      if (particles.length > 90) {
+        particles.splice(0, particles.length - 90);
+      }
+      if (!rafId) {
+        rafId = requestAnimationFrame(tickParticles);
+      }
+    }
+
+    function tickParticles() {
+      if (!ctx) {
+        rafId = 0;
+        return;
+      }
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.97;
+        p.vy *= 0.97;
+        p.rot += p.vRot;
+        p.life -= p.decay;
+
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        const alpha = p.life * p.life * 0.9;
+        if (p.isStar) {
+          drawMiniStar(p.x, p.y, p.size * (0.55 + p.life * 0.45), p.rot, alpha, p.tint);
+        } else {
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.tint;
+          ctx.shadowColor = 'rgba(166, 232, 247, 0.75)';
+          ctx.shadowBlur = 6;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.42 * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
       }
 
-      if (emblem && currentView === 'home') {
+      if (particles.length > 0) {
+        rafId = requestAnimationFrame(tickParticles);
+      } else {
+        rafId = 0;
+      }
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (star) {
+        star.style.left = `${e.clientX}px`;
+        star.style.top = `${e.clientY}px`;
+        star.classList.add('is-visible');
+      }
+
+      if (ctx) {
+        const dist = Math.hypot(e.clientX - lastSpawnX, e.clientY - lastSpawnY);
+        if (dist >= 10) {
+          lastSpawnX = e.clientX;
+          lastSpawnY = e.clientY;
+          spawnParticles(e.clientX, e.clientY, dist > 32 ? 2 : 1, false);
+        }
+      }
+
+      if (!reduced && emblem && currentView === 'home') {
         const nx = (e.clientX / window.innerWidth - 0.5) * 2;
         const ny = (e.clientY / window.innerHeight - 0.5) * 2;
         emblem.style.transform = `perspective(900px) rotateY(${nx * 4.5}deg) rotateX(${-ny * 4.5}deg)`;
       }
     });
 
+    window.addEventListener('pointerdown', (e) => {
+      if (star) star.classList.add('is-down');
+      spawnParticles(e.clientX, e.clientY, 8, true);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (star) star.classList.remove('is-down');
+    });
+
     document.addEventListener('pointerleave', () => {
-      if (ring) ring.classList.remove('is-visible');
+      if (star) star.classList.remove('is-visible', 'is-down');
       if (emblem) emblem.style.transform = '';
     });
 
-    const interactiveSelector = 'a, button, input, select, textarea';
+    const interactiveSelector = 'a, button, input, select, textarea, [role="slider"]';
     document.addEventListener('pointerover', (e) => {
-      if (ring && e.target.closest(interactiveSelector)) {
-        ring.classList.add('is-hover');
+      if (star && e.target.closest(interactiveSelector)) {
+        star.classList.add('is-hover');
       }
     });
     document.addEventListener('pointerout', (e) => {
-      if (ring && e.target.closest(interactiveSelector)) {
-        ring.classList.remove('is-hover');
+      if (star && e.target.closest(interactiveSelector)) {
+        star.classList.remove('is-hover');
       }
     });
   }
@@ -546,7 +682,6 @@
 
     const audio = new Audio();
     audio.preload = 'auto';
-    const enterScreen = document.getElementById('enter-screen');
 
     const initialVol = typeof musicCfg.defaultVolume === 'number'
       ? Math.min(1, Math.max(0, musicCfg.defaultVolume))
@@ -558,36 +693,6 @@
     let lastNonZeroVol = initialVol || 0.35;
     let userPaused = false;
     let waitingForGesture = false;
-
-    function showEnterScreen() {
-      if (!enterScreen || enterScreen.dataset.dismissed === 'true') return;
-      enterScreen.hidden = false;
-    }
-
-    function hideEnterScreen() {
-      if (!enterScreen || enterScreen.hidden) return;
-      enterScreen.dataset.dismissed = 'true';
-      enterScreen.classList.add('is-leaving');
-      setTimeout(() => {
-        enterScreen.hidden = true;
-      }, 420);
-    }
-
-    if (enterScreen) {
-      const handleEnter = () => {
-        userPaused = false;
-        waitingForGesture = false;
-        hideEnterScreen();
-        attemptPlay();
-      };
-      enterScreen.addEventListener('click', handleEnter);
-      enterScreen.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleEnter();
-        }
-      });
-    }
 
     function formatTime(sec) {
       if (!Number.isFinite(sec) || sec < 0) return '0:00';
@@ -645,11 +750,9 @@
         p.then(() => {
           waitingForGesture = false;
           userPaused = false;
-          hideEnterScreen();
           syncPlayState();
         }).catch(() => {
           waitingForGesture = true;
-          showEnterScreen();
           syncPlayState();
         });
       }
@@ -658,7 +761,6 @@
     function unlockOnFirstGesture(e) {
       if (!waitingForGesture || userPaused) return;
       if (e.target && e.target.closest && e.target.closest('#music-dock')) return;
-      hideEnterScreen();
       attemptPlay();
     }
 

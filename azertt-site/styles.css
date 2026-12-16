@@ -67,6 +67,25 @@ body {
   z-index: 0;
   overflow: hidden;
   background: var(--bg-void);
+  animation: pageFadeIn 1.05s var(--ease-chrome) both;
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pageRiseIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
 }
 
 .bg-media-slot {
@@ -139,6 +158,7 @@ body:not([data-view="home"]) .bg-media {
   justify-content: center;
   padding: clamp(26px, 4.4vh, 46px) 20px 14px;
   pointer-events: none;
+  animation: pageFadeIn 0.9s var(--ease-chrome) 0.12s both;
 }
 
 .top-logo {
@@ -278,6 +298,7 @@ body:not([data-view="home"]) .top-logo:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 104px 20px 92px;
+  animation: pageRiseIn 0.95s var(--ease-chrome) 0.16s both;
 }
 
 .view {
@@ -810,6 +831,7 @@ body:not([data-view="home"]) .top-logo:focus-visible {
   -webkit-backdrop-filter: blur(14px);
   overflow: hidden;
   transition: background 0.25s var(--ease-chrome), transform 0.25s var(--ease-chrome);
+  animation: pageFadeIn 0.9s var(--ease-chrome) 0.3s both;
 }
 
 .music-dock:hover {
@@ -982,96 +1004,71 @@ body:not([data-view="home"]) .top-logo:focus-visible {
 }
 
 /* =========================================================
-   Minimal Click-to-Enter Overlay (Autoplay Unlock)
+   Custom Star Cursor & Particle Trail
    ========================================================= */
 
-.enter-screen {
+@media (hover: hover) and (pointer: fine) {
+  body.has-star-cursor,
+  body.has-star-cursor * {
+    cursor: none !important;
+  }
+}
+
+.cursor-particles {
   position: fixed;
   inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  background: rgba(3, 5, 8, 0.78);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  cursor: pointer;
-  opacity: 1;
-  transition: opacity 0.42s var(--ease-chrome), visibility 0.42s;
-}
-
-.enter-screen[hidden] {
-  display: none;
-}
-
-.enter-screen.is-leaving {
-  opacity: 0;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
+  z-index: 98;
 }
 
-.enter-screen__inner {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  transition: transform 0.35s var(--ease-chrome);
-}
-
-.enter-screen:hover .enter-screen__inner {
-  transform: scale(1.03);
-}
-
-.enter-screen__logo {
-  width: clamp(110px, 14vw, 150px);
-  height: auto;
-  user-select: none;
-  filter:
-    drop-shadow(0 0 14px rgba(255, 255, 255, 0.3))
-    drop-shadow(0 0 32px rgba(112, 214, 238, 0.2));
-}
-
-.enter-screen__hint {
-  font-size: 15px;
-  letter-spacing: 0.14em;
-  text-transform: lowercase;
-  color: rgba(235, 245, 250, 0.78);
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
-  animation: enterPulse 2.4s ease-in-out infinite;
-}
-
-@keyframes enterPulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
-
-/* =========================================================
-   Subtle Custom Cursor Ring
-   ========================================================= */
-
-.cursor-ring {
+.cursor-star {
   position: fixed;
   top: 0;
   left: 0;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
-  border: 1px solid rgba(220, 240, 248, 0.28);
+  color: #ffffff;
   pointer-events: none;
   z-index: 99;
   opacity: 0;
-  transform: translate(-50%, -50%);
-  transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, opacity 0.25s ease;
+  transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  filter:
+    drop-shadow(0 0 6px rgba(255, 255, 255, 0.85))
+    drop-shadow(0 0 14px rgba(166, 232, 247, 0.65));
+  transition: opacity 0.2s ease, color 0.2s ease;
+  will-change: transform, left, top;
 }
 
-.cursor-ring.is-visible { opacity: 1; }
+.cursor-star svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transition: transform 0.22s var(--ease-chrome);
+}
 
-.cursor-ring.is-hover {
-  width: 32px;
-  height: 32px;
-  border-color: rgba(235, 248, 255, 0.6);
+.cursor-star.is-visible {
+  opacity: 1;
+}
+
+.cursor-star.is-hover {
+  color: #dff7ff;
+}
+
+.cursor-star.is-hover svg {
+  transform: scale(1.32) rotate(45deg);
+}
+
+.cursor-star.is-down svg {
+  transform: scale(0.8) rotate(22deg);
 }
 
 @media (hover: none), (pointer: coarse) {
-  .cursor-ring { display: none; }
+  .cursor-star,
+  .cursor-particles {
+    display: none;
+  }
 }
 
 /* =========================================================
@@ -1139,6 +1136,10 @@ body:not([data-view="home"]) .top-logo:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .bg-stage,
+  .top-nav-wrap,
+  .stage,
+  .music-dock,
   .bg-media--still,
   .view,
   .music-dock[data-playing="true"] .music-dock__eq span {
