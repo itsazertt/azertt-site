@@ -74,7 +74,10 @@ body {
 .bg-scroll-layer {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   will-change: transform, opacity;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
 }
 
 @keyframes pageFadeIn {
@@ -97,9 +100,10 @@ body {
 
 .bg-media-slot {
   position: absolute;
-  inset: -2%;
-  width: 104%;
-  height: 104%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 .bg-media {
