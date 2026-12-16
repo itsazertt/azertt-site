@@ -1078,7 +1078,7 @@ body[data-view="home"] .stage {
 }
 
 /* =========================================================
-   Bottom-Left Minimal Now Playing Music Dock
+   Bottom-Left Minimal Music Player
    ========================================================= */
 
 .music-dock {
@@ -1087,26 +1087,36 @@ body[data-view="home"] .stage {
   bottom: clamp(16px, 2.6vh, 26px);
   z-index: 25;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  width: min(350px, calc(100vw - 32px));
-  padding: 10px 14px 13px;
-  border-radius: 14px;
-  background: rgba(6, 10, 14, 0.48);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  overflow: hidden;
-  transition: background 0.25s var(--ease-chrome), transform 0.25s var(--ease-chrome);
+  flex-direction: column;
+  gap: 8px;
+  width: min(336px, calc(100vw - 32px));
+  padding: 11px 14px 9px;
+  border-radius: 12px;
+  background: rgba(6, 10, 14, 0.56);
+  border: 1px solid rgba(220, 238, 248, 0.09);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  transition: background 0.25s var(--ease-chrome), border-color 0.25s var(--ease-chrome);
   animation: pageFadeIn 0.9s var(--ease-chrome) 0.3s both;
 }
 
 .music-dock:hover {
-  background: rgba(10, 16, 22, 0.66);
+  background: rgba(10, 15, 21, 0.74);
+  border-color: rgba(220, 238, 248, 0.18);
+}
+
+.music-dock__main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
 }
 
 .music-dock__eq {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  justify-content: center;
   gap: 2.5px;
   width: 14px;
   height: 16px;
@@ -1114,22 +1124,25 @@ body[data-view="home"] .stage {
 }
 
 .music-dock__eq span {
-  width: 2.5px;
-  height: 4px;
+  width: 2px;
   border-radius: 2px;
-  background: rgba(235, 248, 255, 0.72);
-  transition: height 0.2s ease, opacity 0.2s ease;
+  background: rgba(226, 242, 250, 0.45);
+  transition: height 0.22s ease, background 0.22s ease;
 }
+
+.music-dock__eq span:nth-child(1) { height: 6px; }
+.music-dock__eq span:nth-child(2) { height: 12px; }
+.music-dock__eq span:nth-child(3) { height: 8px; }
 
 .music-dock[data-playing="true"] .music-dock__eq span {
   background: #ffffff;
   box-shadow: 0 0 8px rgba(166, 232, 247, 0.55);
-  animation: eqBounce 0.9s ease-in-out infinite;
+  animation: eqBounce 0.88s ease-in-out infinite;
 }
 
 .music-dock[data-playing="true"] .music-dock__eq span:nth-child(1) { animation-delay: 0s; }
-.music-dock[data-playing="true"] .music-dock__eq span:nth-child(2) { animation-delay: 0.22s; }
-.music-dock[data-playing="true"] .music-dock__eq span:nth-child(3) { animation-delay: 0.44s; }
+.music-dock[data-playing="true"] .music-dock__eq span:nth-child(2) { animation-delay: 0.2s; }
+.music-dock[data-playing="true"] .music-dock__eq span:nth-child(3) { animation-delay: 0.4s; }
 
 @keyframes eqBounce {
   0%, 100% { height: 4px; }
@@ -1139,53 +1152,38 @@ body[data-view="home"] .stage {
 .music-dock__meta {
   flex: 1;
   min-width: 0;
-}
-
-.music-dock__label-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.music-dock__eyebrow {
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  text-transform: lowercase;
-  color: rgba(166, 232, 247, 0.72);
-}
-
-.music-dock__time {
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: var(--chrome-muted);
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
 }
 
 .music-dock__title {
-  margin-top: 1px;
   font-size: 14.5px;
   letter-spacing: 0.03em;
+  font-variant-ligatures: none;
   color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .music-dock__artist {
   font-size: 11.5px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
+  font-variant-ligatures: none;
   color: var(--chrome-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .music-dock__controls {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   flex-shrink: 0;
 }
 
@@ -1193,24 +1191,24 @@ body[data-view="home"] .stage {
   appearance: none;
   background: none;
   border: none;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: rgba(232, 244, 250, 0.74);
+  color: rgba(232, 244, 250, 0.7);
   cursor: pointer;
   transition: color 0.2s ease, transform 0.2s ease, background 0.2s ease;
 }
 
 .music-btn svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
 }
 
 .music-btn--play svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 .music-btn:hover {
@@ -1246,27 +1244,52 @@ body[data-view="home"] .stage {
 
 .music-volume:hover .music-volume__slider,
 .music-volume:focus-within .music-volume__slider {
-  width: 52px;
+  width: 50px;
   opacity: 0.9;
   margin-left: 4px;
 }
 
+.music-dock__timeline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .music-dock__progress {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  flex: 1;
+  height: 12px;
+  display: flex;
+  align-items: center;
   cursor: pointer;
+}
+
+.music-dock__progress-track {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(220, 238, 248, 0.14);
+  overflow: hidden;
+  transition: height 0.16s ease;
+}
+
+.music-dock__progress:hover .music-dock__progress-track {
+  height: 3.5px;
 }
 
 .music-dock__progress-fill {
   height: 100%;
   width: 0%;
-  background: linear-gradient(90deg, rgba(166, 232, 247, 0.65), #ffffff);
-  box-shadow: 0 0 8px rgba(166, 232, 247, 0.5);
+  background: linear-gradient(90deg, rgba(166, 232, 247, 0.7), #ffffff);
+  box-shadow: 0 0 8px rgba(166, 232, 247, 0.45);
   transition: width 0.15s linear;
+}
+
+.music-dock__time {
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--chrome-muted);
+  flex-shrink: 0;
+  line-height: 1;
 }
 
 /* =========================================================
