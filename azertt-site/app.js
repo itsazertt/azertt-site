@@ -95,6 +95,8 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      const wmpBackdrop = document.getElementById('wmp-backdrop');
+      if (wmpBackdrop && !wmpBackdrop.hidden) return;
       if (e.key === 'Escape' && currentView !== 'home') {
         setView('home');
       }
@@ -760,7 +762,17 @@
 
     function unlockOnFirstGesture(e) {
       if (!waitingForGesture || userPaused) return;
-      if (e.target && e.target.closest && e.target.closest('#music-dock')) return;
+      const wmpBackdrop = document.getElementById('wmp-backdrop');
+      if (wmpBackdrop && !wmpBackdrop.hidden) return;
+      if (
+        e.target &&
+        e.target.closest &&
+        (e.target.closest('#music-dock') ||
+          e.target.closest('[data-action="open-video"]') ||
+          e.target.closest('#wmp-backdrop'))
+      ) {
+        return;
+      }
       attemptPlay();
     }
 
@@ -884,6 +896,328 @@
 
     syncMuteState();
     loadTrack(0, true);
+
+    let pausedByVideo = false;
+    return {
+      pauseForVideo() {
+        if (!audio.paused && !audio.ended) {
+          pausedByVideo = true;
+          audio.pause();
+        } else {
+          pausedByVideo = false;
+        }
+      },
+      resumeAfterVideo() {
+        if (pausedByVideo && !userPaused) {
+          pausedByVideo = false;
+          attemptPlay();
+        } else {
+          pausedByVideo = false;
+        }
+      },
+    };
+  }
+
+  /* =========================================================
+     8. Retro Microsoft Video Player Popup (Logo Trigger)
+     ========================================================= */
+  function initVideoModal(musicApi) {
+    const editCfg = cfg.featuredEdit || {};
+    const backdrop = document.getElementById('wmp-backdrop');
+    const win = document.getElementById('wmp-window');
+    const titlebar = document.getElementById('wmp-titlebar');
+    const titleText = document.getElementById('wmp-title-text');
+    const video = document.getElementById('wmp-video');
+    const scrub = document.getElementById('wmp-scrub');
+    const scrubFill = document.getElementById('wmp-scrub-fill');
+    const scrubThumb = document.getElementById('wmp-scrub-thumb');
+    const playBtn = document.getElementById('wmp-play');
+    const stopBtn = document.getElementById('wmp-stop');
+    const rewBtn = document.getElementById('wmp-rew');
+    const fwdBtn = document.getElementById('wmp-fwd');
+    const loopBtn = document.getElementById('wmp-loop');
+    const muteBtn = document.getElementById('wmp-mute');
+    const volSlider = document.getElementById('wmp-vol-slider');
+    const statusEl = document.getElementById('wmp-status');
+    const timeEl = document.getElementById('wmp-time');
+    const minBtn = document.getElementById('wmp-min');
+    const maxBtn = document.getElementById('wmp-max');
+    const closeBtn = document.getElementById('wmp-close');
+    const menuClose = document.getElementById('wmp-menu-close');
+    const menuSize = document.getElementById('wmp-menu-size');
+    const menuPlay = document.getElementById('wmp-menu-play');
+    const menuLoop = document.getElementById('wmp-menu-loop');
+
+    if (!backdrop || !win || !video || !editCfg.src) return;
+
+    if (titleText && editCfg.title) {
+      titleText.textContent = editCfg.title;
+    }
+
+    const defaultVol = typeof editCfg.defaultVolume === 'number'
+      ? Math.min(1, Math.max(0, editCfg.defaultVolume))
+      : 0.75;
+    video.volume = defaultVol;
+    video.loop = true;
+    if (volSlider) volSlider.value = String(defaultVol);
+
+    let lastVol = defaultVol || 0.75;
+    let isLoaded = false;
+    let isScrubbing = false;
+    let dragX = 0;
+    let dragY = 0;
+
+    function fmtWmpTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateProgressUI() {
+      const dur = video.duration;
+      const cur = video.currentTime;
+      if (timeEl) {
+        timeEl.textContent = `${fmtWmpTime(cur)} / ${fmtWmpTime(dur)}`;
+      }
+      if (Number.isFinite(dur) && dur > 0) {
+        const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
+        if (scrubFill) scrubFill.style.width = `${pct}%`;
+        if (scrubThumb) scrubThumb.style.left = `${pct}%`;
+        if (scrub) scrub.setAttribute('aria-valuenow', String(Math.round(pct)));
+      }
+    }
+
+    function syncState(customLabel) {
+      const playing = !video.paused && !video.ended;
+      win.dataset.playing = String(playing);
+      win.dataset.muted = String(video.muted || video.volume === 0);
+      if (statusEl) {
+        const fileHint = editCfg.filename ? ` — ${editCfg.filename}` : '';
+        statusEl.textContent = customLabel || (playing ? `Playing${fileHint}` : `Paused${fileHint}`);
+      }
+    }
+
+    function togglePlay() {
+      if (video.paused || video.ended) {
+        if (musicApi) musicApi.pauseForVideo();
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
+
+    function toggleLoop() {
+      video.loop = !video.loop;
+      if (loopBtn) {
+        loopBtn.classList.toggle('is-pressed', video.loop);
+        loopBtn.setAttribute('aria-pressed', String(video.loop));
+      }
+      syncState(video.loop ? 'Loop: On' : 'Loop: Off');
+    }
+
+    function toggleExpand() {
+      win.classList.toggle('is-expanded');
+      dragX = 0;
+      dragY = 0;
+      win.style.transform = '';
+    }
+
+    function openModal() {
+      if (!isLoaded) {
+        video.src = editCfg.src;
+        isLoaded = true;
+      }
+      dragX = 0;
+      dragY = 0;
+      win.style.transform = '';
+      backdrop.hidden = false;
+      if (musicApi) musicApi.pauseForVideo();
+      video.play().catch(() => {
+        syncState('Ready — click Play');
+      });
+      syncState();
+    }
+
+    function closeModal() {
+      if (backdrop.hidden) return;
+      video.pause();
+      backdrop.hidden = true;
+      if (musicApi) musicApi.resumeAfterVideo();
+    }
+
+    document.querySelectorAll('[data-action="open-video"]').forEach((el) => {
+      el.addEventListener('click', openModal);
+    });
+
+    [closeBtn, minBtn, menuClose].filter(Boolean).forEach((btn) => {
+      btn.addEventListener('click', closeModal);
+    });
+
+    [maxBtn, menuSize].filter(Boolean).forEach((btn) => {
+      btn.addEventListener('click', toggleExpand);
+    });
+
+    [playBtn, menuPlay, video].filter(Boolean).forEach((el) => {
+      el.addEventListener('click', togglePlay);
+    });
+
+    [loopBtn, menuLoop].filter(Boolean).forEach((el) => {
+      el.addEventListener('click', toggleLoop);
+    });
+
+    if (stopBtn) {
+      stopBtn.addEventListener('click', () => {
+        video.pause();
+        video.currentTime = 0;
+        updateProgressUI();
+        syncState('Stopped');
+      });
+    }
+
+    if (rewBtn) {
+      rewBtn.addEventListener('click', () => {
+        video.currentTime = Math.max(0, video.currentTime - 2);
+        updateProgressUI();
+      });
+    }
+
+    if (fwdBtn) {
+      fwdBtn.addEventListener('click', () => {
+        if (!Number.isFinite(video.duration)) return;
+        video.currentTime = Math.min(video.duration, video.currentTime + 2);
+        updateProgressUI();
+      });
+    }
+
+    if (muteBtn) {
+      muteBtn.addEventListener('click', () => {
+        if (video.muted || video.volume === 0) {
+          video.muted = false;
+          video.volume = lastVol || 0.75;
+          if (volSlider) volSlider.value = String(video.volume);
+        } else {
+          lastVol = video.volume;
+          video.muted = true;
+        }
+        syncState();
+      });
+    }
+
+    if (volSlider) {
+      volSlider.addEventListener('input', () => {
+        const val = parseFloat(volSlider.value);
+        if (!Number.isFinite(val)) return;
+        video.volume = val;
+        video.muted = val === 0;
+        if (val > 0) lastVol = val;
+        syncState();
+      });
+    }
+
+    // Smooth click & drag scrubbing
+    if (scrub) {
+      const seekFromEvent = (e) => {
+        if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+        const rect = scrub.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        video.currentTime = ratio * video.duration;
+        updateProgressUI();
+      };
+
+      scrub.addEventListener('pointerdown', (e) => {
+        isScrubbing = true;
+        scrub.setPointerCapture(e.pointerId);
+        seekFromEvent(e);
+      });
+
+      scrub.addEventListener('pointermove', (e) => {
+        if (!isScrubbing) return;
+        seekFromEvent(e);
+      });
+
+      const endScrub = (e) => {
+        if (!isScrubbing) return;
+        isScrubbing = false;
+        if (scrub.hasPointerCapture(e.pointerId)) {
+          scrub.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      scrub.addEventListener('pointerup', endScrub);
+      scrub.addEventListener('pointercancel', endScrub);
+
+      scrub.addEventListener('keydown', (e) => {
+        if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+        if (e.key === 'ArrowRight') {
+          video.currentTime = Math.min(video.duration, video.currentTime + 1);
+          updateProgressUI();
+        } else if (e.key === 'ArrowLeft') {
+          video.currentTime = Math.max(0, video.currentTime - 1);
+          updateProgressUI();
+        }
+      });
+    }
+
+    // Draggable classic titlebar
+    if (titlebar) {
+      let dragging = false;
+      let startMouseX = 0;
+      let startMouseY = 0;
+      let baseX = 0;
+      let baseY = 0;
+
+      titlebar.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('button')) return;
+        dragging = true;
+        startMouseX = e.clientX;
+        startMouseY = e.clientY;
+        baseX = dragX;
+        baseY = dragY;
+        titlebar.setPointerCapture(e.pointerId);
+      });
+
+      titlebar.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dragX = baseX + (e.clientX - startMouseX);
+        dragY = baseY + (e.clientY - startMouseY);
+        win.style.transform = `translate3d(${dragX}px, ${dragY}px, 0)`;
+      });
+
+      const stopDrag = (e) => {
+        if (!dragging) return;
+        dragging = false;
+        if (titlebar.hasPointerCapture(e.pointerId)) {
+          titlebar.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      titlebar.addEventListener('pointerup', stopDrag);
+      titlebar.addEventListener('pointercancel', stopDrag);
+    }
+
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (backdrop.hidden) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+      } else if (e.key === ' ' && !e.target.closest('button, input')) {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    video.addEventListener('play', () => syncState());
+    video.addEventListener('pause', () => syncState());
+    video.addEventListener('loadedmetadata', updateProgressUI);
+    video.addEventListener('timeupdate', () => {
+      if (!isScrubbing) updateProgressUI();
+    });
+    video.addEventListener('ended', () => syncState('Stopped'));
   }
 
   /* =========================================================
@@ -895,5 +1229,6 @@
   initDiscordPresence();
   initContactForm();
   initPointerFX();
-  initMusicPlayer();
+  const musicApi = initMusicPlayer();
+  initVideoModal(musicApi);
 })();

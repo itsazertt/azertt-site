@@ -1017,6 +1017,360 @@ body:not([data-view="home"]) .top-logo:focus-visible {
 }
 
 /* =========================================================
+   Classic Retro Microsoft Media Player Popup (Win98 / XP)
+   ========================================================= */
+
+.wmp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 4, 7, 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: pageFadeIn 0.22s ease-out both;
+}
+
+.wmp-backdrop[hidden] {
+  display: none;
+}
+
+.wmp-window {
+  position: relative;
+  width: min(640px, 94vw);
+  background: #c0c0c0;
+  color: #000000;
+  font-family: Tahoma, 'MS Sans Serif', 'Segoe UI', Arial, sans-serif;
+  font-size: 11px;
+  padding: 3px;
+  border-top: 2px solid #ffffff;
+  border-left: 2px solid #ffffff;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  box-shadow:
+    inset 1px 1px 0 #dfdfdf,
+    inset -1px -1px 0 #808080,
+    0 24px 64px rgba(0, 0, 0, 0.78);
+  user-select: none;
+  animation: wmpPop 0.22s var(--ease-chrome) both;
+}
+
+.wmp-window.is-expanded {
+  width: min(920px, 96vw);
+}
+
+@keyframes wmpPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.wmp-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 4px 3px 5px;
+  background: linear-gradient(90deg, #0a246a 0%, #3a6ea5 68%, #a6caf0 100%);
+  color: #ffffff;
+  cursor: move;
+}
+
+.wmp-titlebar__left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wmp-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.wmp-titlebar__text {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wmp-titlebar__btns {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.wmp-winbtn {
+  appearance: none;
+  width: 18px;
+  height: 16px;
+  background: #c0c0c0;
+  color: #000000;
+  border-top: 1px solid #ffffff;
+  border-left: 1px solid #ffffff;
+  border-right: 1px solid #404040;
+  border-bottom: 1px solid #404040;
+  box-shadow: inset -1px -1px 0 #808080;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.wmp-winbtn:active {
+  border-top: 1px solid #404040;
+  border-left: 1px solid #404040;
+  border-right: 1px solid #ffffff;
+  border-bottom: 1px solid #ffffff;
+  box-shadow: none;
+  padding-top: 1px;
+  padding-left: 1px;
+}
+
+.wmp-glyph--min {
+  width: 7px;
+  height: 2px;
+  background: #000000;
+  margin-top: 6px;
+}
+
+.wmp-glyph--max {
+  width: 9px;
+  height: 8px;
+  border: 1px solid #000000;
+  border-top-width: 2px;
+}
+
+.wmp-glyph--close {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  margin-top: -1px;
+}
+
+.wmp-menubar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px 3px;
+  border-bottom: 1px solid #808080;
+  box-shadow: 0 1px 0 #ffffff;
+}
+
+.wmp-menu-item {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 11px;
+  color: #000000;
+  cursor: pointer;
+}
+
+.wmp-menu-item:hover {
+  background: #0a246a;
+  color: #ffffff;
+}
+
+.wmp-screen-well {
+  margin-top: 3px;
+  background: #000000;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  box-shadow: inset 1px 1px 0 #404040;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.wmp-video {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  background: #000000;
+  object-fit: contain;
+  cursor: pointer;
+}
+
+.wmp-window.is-expanded .wmp-video {
+  max-height: 74vh;
+}
+
+.wmp-controls {
+  padding: 8px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Classic Recessed Scrubbing Bar */
+.wmp-scrub {
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.wmp-scrub__track {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  background: #ffffff;
+  border-top: 1px solid #404040;
+  border-left: 1px solid #404040;
+  border-right: 1px solid #ffffff;
+  border-bottom: 1px solid #ffffff;
+  box-shadow: inset 1px 1px 0 #808080;
+  overflow: hidden;
+}
+
+.wmp-scrub__fill {
+  height: 100%;
+  width: 0%;
+  background: #0a246a;
+}
+
+.wmp-scrub__thumb {
+  position: absolute;
+  top: 50%;
+  left: 0%;
+  width: 11px;
+  height: 17px;
+  transform: translate(-50%, -50%);
+  background: #c0c0c0;
+  border-top: 1px solid #ffffff;
+  border-left: 1px solid #ffffff;
+  border-right: 1px solid #404040;
+  border-bottom: 1px solid #404040;
+  box-shadow: inset -1px -1px 0 #808080;
+  pointer-events: none;
+}
+
+.wmp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wmp-transport,
+.wmp-vol {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.wmp-sep {
+  width: 2px;
+  height: 18px;
+  margin: 0 4px;
+  border-left: 1px solid #808080;
+  border-right: 1px solid #ffffff;
+}
+
+.wmp-btn {
+  appearance: none;
+  width: 26px;
+  height: 23px;
+  background: #c0c0c0;
+  color: #000000;
+  border-top: 1px solid #ffffff;
+  border-left: 1px solid #ffffff;
+  border-right: 1px solid #404040;
+  border-bottom: 1px solid #404040;
+  box-shadow: inset -1px -1px 0 #808080;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.wmp-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.wmp-btn:active,
+.wmp-btn.is-pressed {
+  background: #b5b5b5;
+  border-top: 1px solid #404040;
+  border-left: 1px solid #404040;
+  border-right: 1px solid #ffffff;
+  border-bottom: 1px solid #ffffff;
+  box-shadow: inset 1px 1px 0 #808080;
+}
+
+.wmp-window[data-playing="true"] .wmp-svg-play,
+.wmp-window:not([data-playing="true"]) .wmp-svg-pause {
+  display: none;
+}
+
+.wmp-window[data-muted="true"] .wmp-svg-vol-on,
+.wmp-window:not([data-muted="true"]) .wmp-svg-vol-off {
+  display: none;
+}
+
+.wmp-vol__slider {
+  width: 78px;
+  accent-color: #0a246a;
+  cursor: pointer;
+}
+
+.wmp-statusbar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.wmp-status-cell {
+  padding: 2px 6px;
+  border-top: 1px solid #808080;
+  border-left: 1px solid #808080;
+  border-right: 1px solid #ffffff;
+  border-bottom: 1px solid #ffffff;
+  font-size: 11px;
+  color: #000000;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wmp-status-cell--state {
+  flex: 1;
+}
+
+.wmp-status-cell--time {
+  font-family: 'Lucida Console', Consolas, monospace;
+  font-size: 10.5px;
+  min-width: 96px;
+  text-align: center;
+  background: #0c1016;
+  color: #6df2ff;
+  letter-spacing: 0.04em;
+}
+
+/* =========================================================
    Custom Star Cursor & Particle Trail
    ========================================================= */
 

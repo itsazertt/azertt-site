@@ -16,7 +16,7 @@
 
   <link rel="icon" type="image/png" href="./assets/az-logo.png" />
 
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
 </head>
 <body data-view="home">
   <!-- Background Edit Layer -->
@@ -65,8 +65,8 @@
     <!-- HOME VIEW: Centered [az] logo + minimal Discord presence -->
     <section id="panel-home" class="view view--home is-active" aria-label="Home">
       <div class="hero-emblem" id="hero-emblem">
-        <!-- Transparent [az] Logo -->
-        <button type="button" class="logo-btn" data-action="home" aria-label="azertt logo">
+        <!-- Transparent [az] Logo (click to open current edit player) -->
+        <button type="button" class="logo-btn" data-action="open-video" aria-label="Open current edit video player" title="watch current edit">
           <img src="./assets/az-logo.png" alt="azertt [az] logo" class="hero-logo" draggable="false" />
         </button>
         <p class="hero-tagline">editor i think</p>
@@ -249,6 +249,129 @@
     </div>
   </aside>
 
+  <!-- Classic Retro Microsoft Video Player Popup -->
+  <div class="wmp-backdrop" id="wmp-backdrop" hidden>
+    <div class="wmp-window" id="wmp-window" role="dialog" aria-modal="true" aria-labelledby="wmp-title-text">
+      <!-- Title Bar (draggable) -->
+      <div class="wmp-titlebar" id="wmp-titlebar">
+        <div class="wmp-titlebar__left">
+          <svg class="wmp-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="1" y="2" width="14" height="12" fill="#101820" stroke="#ffffff" stroke-width="1" />
+            <rect x="2" y="3" width="2" height="2" fill="#c0c0c0" />
+            <rect x="2" y="7" width="2" height="2" fill="#c0c0c0" />
+            <rect x="2" y="11" width="2" height="2" fill="#c0c0c0" />
+            <rect x="12" y="3" width="2" height="2" fill="#c0c0c0" />
+            <rect x="12" y="7" width="2" height="2" fill="#c0c0c0" />
+            <rect x="12" y="11" width="2" height="2" fill="#c0c0c0" />
+            <polygon points="6,5 11,8 6,11" fill="#5ce1ff" />
+          </svg>
+          <span class="wmp-titlebar__text" id="wmp-title-text">current edit im working on</span>
+        </div>
+
+        <div class="wmp-titlebar__btns">
+          <button type="button" class="wmp-winbtn" id="wmp-min" aria-label="Minimize" title="Minimize">
+            <span class="wmp-glyph wmp-glyph--min" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="wmp-winbtn" id="wmp-max" aria-label="Toggle size" title="Maximize / Restore">
+            <span class="wmp-glyph wmp-glyph--max" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="wmp-winbtn" id="wmp-close" aria-label="Close" title="Close">
+            <span class="wmp-glyph wmp-glyph--close" aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Classic Menu Bar -->
+      <div class="wmp-menubar">
+        <button type="button" class="wmp-menu-item" id="wmp-menu-close"><u>F</u>ile</button>
+        <button type="button" class="wmp-menu-item" id="wmp-menu-size"><u>V</u>iew</button>
+        <button type="button" class="wmp-menu-item" id="wmp-menu-play"><u>P</u>lay</button>
+        <button type="button" class="wmp-menu-item" id="wmp-menu-loop"><u>L</u>oop</button>
+      </div>
+
+      <!-- Sunken Video Viewport -->
+      <div class="wmp-screen-well">
+        <video id="wmp-video" class="wmp-video" playsinline preload="metadata" loop></video>
+      </div>
+
+      <!-- Transport & Scrubbing Controls -->
+      <div class="wmp-controls">
+        <!-- Scrubbing Seek Bar -->
+        <div class="wmp-scrub" id="wmp-scrub" role="slider" aria-label="Video timeline" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+          <div class="wmp-scrub__track">
+            <div class="wmp-scrub__fill" id="wmp-scrub-fill"></div>
+          </div>
+          <div class="wmp-scrub__thumb" id="wmp-scrub-thumb"></div>
+        </div>
+
+        <!-- Transport Buttons & Volume -->
+        <div class="wmp-toolbar">
+          <div class="wmp-transport">
+            <button type="button" class="wmp-btn" id="wmp-play" aria-label="Play or pause" title="Play / Pause">
+              <svg class="wmp-svg-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <polygon points="4,2 13,8 4,14" />
+              </svg>
+              <svg class="wmp-svg-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <rect x="3" y="2" width="3.5" height="12" />
+                <rect x="9.5" y="2" width="3.5" height="12" />
+              </svg>
+            </button>
+
+            <button type="button" class="wmp-btn" id="wmp-stop" aria-label="Stop" title="Stop">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <rect x="3" y="3" width="10" height="10" />
+              </svg>
+            </button>
+
+            <span class="wmp-sep" aria-hidden="true"></span>
+
+            <button type="button" class="wmp-btn" id="wmp-rew" aria-label="Rewind 2 seconds" title="Back 2s">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <polygon points="8,3 2,8 8,13" />
+                <polygon points="14,3 8,8 14,13" />
+              </svg>
+            </button>
+
+            <button type="button" class="wmp-btn" id="wmp-fwd" aria-label="Forward 2 seconds" title="Forward 2s">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <polygon points="2,3 8,8 2,13" />
+                <polygon points="8,3 14,8 8,13" />
+              </svg>
+            </button>
+
+            <button type="button" class="wmp-btn is-pressed" id="wmp-loop" aria-label="Toggle loop" aria-pressed="true" title="Loop">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M12.5 5.5A4.8 4.8 0 0 0 3.5 7M3.5 10.5A4.8 4.8 0 0 0 12.5 9" />
+                <polyline points="10.2,5.5 12.8,5.5 12.8,3" />
+                <polyline points="5.8,10.5 3.2,10.5 3.2,13" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="wmp-vol">
+            <button type="button" class="wmp-btn" id="wmp-mute" aria-label="Mute or unmute" title="Mute">
+              <svg class="wmp-svg-vol-on" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <polygon points="2,6 5.5,6 9.5,2.5 9.5,13.5 5.5,10 2,10" />
+                <path d="M11.5 5.2a3.6 3.6 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <svg class="wmp-svg-vol-off" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <polygon points="2,6 5.5,6 9.5,2.5 9.5,13.5 5.5,10 2,10" />
+                <path d="M11 5.5 L14.5 10.5 M14.5 5.5 L11 10.5" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+            </button>
+            <input type="range" class="wmp-vol__slider" id="wmp-vol-slider" min="0" max="1" step="0.01" value="0.75" aria-label="Video volume" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Sunken Status Bar -->
+      <div class="wmp-statusbar">
+        <div class="wmp-status-cell wmp-status-cell--state" id="wmp-status">Ready</div>
+        <div class="wmp-status-cell wmp-status-cell--time" id="wmp-time">00:00 / 00:00</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Star Cursor + Particle Trail -->
   <canvas class="cursor-particles" id="cursor-particles" aria-hidden="true"></canvas>
   <div class="cursor-star" id="cursor-star" aria-hidden="true">
@@ -257,7 +380,7 @@
     </svg>
   </div>
 
-  <script src="./config.js?v=4"></script>
-  <script src="./app.js?v=4"></script>
+  <script src="./config.js?v=5"></script>
+  <script src="./app.js?v=5"></script>
 </body>
 </html>

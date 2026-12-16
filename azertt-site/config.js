@@ -76,6 +76,14 @@ window.AZERTT_CONFIG = {
     fallbackEmail: '',
   },
 
+  // Featured WIP Edit (opens in retro Microsoft Video Player when clicking the [az] logo)
+  featuredEdit: {
+    title: 'current edit im working on',
+    filename: 'if_the_world_was_ending_test_2.mp4',
+    src: './assets/current-edit.mp4',
+    defaultVolume: 0.75,
+  },
+
   // Website Playlist (bottom-left Now Playing player)
   music: {
     defaultVolume: 0.2,
