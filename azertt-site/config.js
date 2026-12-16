@@ -78,7 +78,7 @@ window.AZERTT_CONFIG = {
 
   // Website Playlist (bottom-left Now Playing player)
   music: {
-    defaultVolume: 0.35,
+    defaultVolume: 0.2,
     shuffleOnLoad: true,
     tracks: [
       { title: 'Heart to Heart', artist: 'My Last Words', src: './assets/music/heart-to-heart.mp3' },

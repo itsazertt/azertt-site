@@ -685,12 +685,12 @@
 
     const initialVol = typeof musicCfg.defaultVolume === 'number'
       ? Math.min(1, Math.max(0, musicCfg.defaultVolume))
-      : 0.35;
+      : 0.2;
     audio.volume = initialVol;
     if (volumeSlider) volumeSlider.value = String(initialVol);
 
     let trackIndex = 0;
-    let lastNonZeroVol = initialVol || 0.35;
+    let lastNonZeroVol = initialVol || 0.2;
     let userPaused = false;
     let waitingForGesture = false;
 
@@ -841,7 +841,7 @@
       muteBtn.addEventListener('click', () => {
         if (audio.muted || audio.volume === 0) {
           audio.muted = false;
-          audio.volume = lastNonZeroVol || 0.35;
+          audio.volume = lastNonZeroVol || 0.2;
           if (volumeSlider) volumeSlider.value = String(audio.volume);
         } else {
           lastNonZeroVol = audio.volume;
