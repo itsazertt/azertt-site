@@ -964,8 +964,27 @@
     let lastVol = defaultVol || 0.75;
     let isLoaded = false;
     let isScrubbing = false;
-    let dragX = 0;
-    let dragY = 0;
+    let hasDragged = false;
+    let winLeft = 0;
+    let winTop = 0;
+
+    function applyWindowPosition(x, y) {
+      const rect = win.getBoundingClientRect();
+      const maxX = Math.max(12, window.innerWidth - Math.min(rect.width, 140));
+      const minX = -Math.max(0, rect.width - 140);
+      const maxY = Math.max(12, window.innerHeight - 40);
+      winLeft = Math.min(maxX, Math.max(minX, x));
+      winTop = Math.min(maxY, Math.max(8, y));
+      win.style.left = `${Math.round(winLeft)}px`;
+      win.style.top = `${Math.round(winTop)}px`;
+    }
+
+    function centerWindow() {
+      const rect = win.getBoundingClientRect();
+      const x = (window.innerWidth - rect.width) / 2;
+      const y = (window.innerHeight - rect.height) / 2;
+      applyWindowPosition(x, y);
+    }
 
     function fmtWmpTime(sec) {
       if (!Number.isFinite(sec) || sec < 0) return '00:00';
@@ -1018,9 +1037,7 @@
 
     function toggleExpand() {
       win.classList.toggle('is-expanded');
-      dragX = 0;
-      dragY = 0;
-      win.style.transform = '';
+      requestAnimationFrame(centerWindow);
     }
 
     function openModal() {
@@ -1028,10 +1045,9 @@
         video.src = editCfg.src;
         isLoaded = true;
       }
-      dragX = 0;
-      dragY = 0;
-      win.style.transform = '';
+      hasDragged = false;
       backdrop.hidden = false;
+      centerWindow();
       if (musicApi) musicApi.pauseForVideo();
       video.play().catch(() => {
         syncState('Ready — click Play');
@@ -1164,24 +1180,28 @@
       let dragging = false;
       let startMouseX = 0;
       let startMouseY = 0;
-      let baseX = 0;
-      let baseY = 0;
+      let startLeft = 0;
+      let startTop = 0;
 
       titlebar.addEventListener('pointerdown', (e) => {
         if (e.target.closest('button')) return;
+        e.preventDefault();
         dragging = true;
+        const rect = win.getBoundingClientRect();
+        startLeft = rect.left;
+        startTop = rect.top;
         startMouseX = e.clientX;
         startMouseY = e.clientY;
-        baseX = dragX;
-        baseY = dragY;
         titlebar.setPointerCapture(e.pointerId);
       });
 
       titlebar.addEventListener('pointermove', (e) => {
         if (!dragging) return;
-        dragX = baseX + (e.clientX - startMouseX);
-        dragY = baseY + (e.clientY - startMouseY);
-        win.style.transform = `translate3d(${dragX}px, ${dragY}px, 0)`;
+        hasDragged = true;
+        applyWindowPosition(
+          startLeft + (e.clientX - startMouseX),
+          startTop + (e.clientY - startMouseY)
+        );
       });
 
       const stopDrag = (e) => {
@@ -1194,10 +1214,17 @@
 
       titlebar.addEventListener('pointerup', stopDrag);
       titlebar.addEventListener('pointercancel', stopDrag);
+
+      window.addEventListener('resize', () => {
+        if (!backdrop.hidden) applyWindowPosition(winLeft, winTop);
+      });
     }
 
-    backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) closeModal();
+    video.addEventListener('loadedmetadata', () => {
+      updateProgressUI();
+      if (!backdrop.hidden && !hasDragged) {
+        centerWindow();
+      }
     });
 
     document.addEventListener('keydown', (e) => {
@@ -1213,7 +1240,6 @@
 
     video.addEventListener('play', () => syncState());
     video.addEventListener('pause', () => syncState());
-    video.addEventListener('loadedmetadata', updateProgressUI);
     video.addEventListener('timeupdate', () => {
       if (!isScrubbing) updateProgressUI();
     });

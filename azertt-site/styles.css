@@ -1024,13 +1024,7 @@ body:not([data-view="home"]) .top-logo:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(2, 4, 7, 0.56);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  animation: pageFadeIn 0.22s ease-out both;
+  pointer-events: none;
 }
 
 .wmp-backdrop[hidden] {
@@ -1038,7 +1032,10 @@ body:not([data-view="home"]) .top-logo:focus-visible {
 }
 
 .wmp-window {
-  position: relative;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  pointer-events: auto;
   width: min(640px, 94vw);
   background: #c0c0c0;
   color: #000000;
@@ -1054,22 +1051,16 @@ body:not([data-view="home"]) .top-logo:focus-visible {
     inset -1px -1px 0 #808080,
     0 24px 64px rgba(0, 0, 0, 0.78);
   user-select: none;
-  animation: wmpPop 0.22s var(--ease-chrome) both;
+  animation: wmpFadeIn 0.18s ease-out;
 }
 
 .wmp-window.is-expanded {
   width: min(920px, 96vw);
 }
 
-@keyframes wmpPop {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
+@keyframes wmpFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .wmp-titlebar {
@@ -1081,6 +1072,7 @@ body:not([data-view="home"]) .top-logo:focus-visible {
   background: linear-gradient(90deg, #0a246a 0%, #3a6ea5 68%, #a6caf0 100%);
   color: #ffffff;
   cursor: move;
+  touch-action: none;
 }
 
 .wmp-titlebar__left {
