@@ -84,8 +84,14 @@ window.AZERTT_CONFIG = {
     defaultVolume: 0.75,
   },
 
-  // Projects Showcase (scroll down on home view — 3x2 grid)
+  // Projects Showcase (scroll down on home view)
   projects: [
+    {
+      title: 'lostaversionofme',
+      filename: 'lostaversionofme.mp4',
+      src: './assets/projects/project-7.mp4',
+      thumb: './assets/projects/project-7.jpg',
+    },
     {
       title: 'emperor',
       filename: 'emperor.mp4',
