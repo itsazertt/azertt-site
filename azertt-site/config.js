@@ -79,8 +79,8 @@ window.AZERTT_CONFIG = {
   // Featured WIP Edit (opens in retro Microsoft Video Player when clicking the [az] logo)
   featuredEdit: {
     title: 'current edit im working on',
-    filename: 'if_the_world_was_ending_test_2.mp4',
-    src: './assets/current-edit.mp4',
+    filename: 'vfxsaintxmen.mp4',
+    src: './assets/current-edit.mp4?v=2',
     defaultVolume: 0.75,
   },
 
